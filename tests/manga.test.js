@@ -34,20 +34,23 @@ test('本だな：キーとプレイヤーは ピヨドリルと同じ', ()=>{
 
 test('本だな：本はシリーズごとに1冊（マイクラ本・まったり日常本・季節の本）', ()=>{
  assert.deepEqual(SERIES.map(s=>s.title),['マイクラ本','まったり日常本','季節の本']);
- assert.deepEqual(SERIES[2].episodes.map(e=>e.title),['ハロウィン攻略法','どっちから？','サンタさんへの手紙','ツリーの星','ケンタッキー','イブのごちそう']);
- assert.deepEqual(SERIES[2].episodes.map(e=>[e.id,e.no]),[1,2,3,4,5,6].map(n=>[`season-0${n}`,n]));
+ assert.deepEqual(SERIES[2].episodes.map(e=>e.title),['ハロウィン攻略法','どっちから？','サンタさんへの手紙','ツリーの星','ケンタッキー','イブのごちそう','配達しゅっぱつ！','おとしだま']);
+ assert.deepEqual(SERIES[2].episodes.map(e=>[e.id,e.no]),[1,2,3,4,5,6,7,8].map(n=>[`season-0${n}`,n]));
  // 見出しは 季節の本の 通し番号ではなく、クリスマス編は「クリスマス 第1〜5話」（ちきんの 決定 2026-11-24）
- assert.deepEqual(SERIES[2].episodes.map(epLabel),['第1話','クリスマス 第1話','クリスマス 第2話','クリスマス 第3話','クリスマス 第4話','クリスマス 第5話']);
+ assert.deepEqual(SERIES[2].episodes.map(epLabel),['第1話','クリスマス 第1話','クリスマス 第2話','クリスマス 第3話','クリスマス 第4話','クリスマス 第5話','クリスマスの おもいで','お正月 第1話']);
  // ほかの 本は これまでどおり「第N話」
  for(const e of [...SERIES[0].episodes,...SERIES[1].episodes])assert.equal(epLabel(e),`第${e.no}話`);
  assert.deepEqual(SERIES[0].episodes.map(e=>e.title),['自動化の沼','寝る場所','宝さがし','おともだち','近道','人気者','いいながめ','ねこの指定席','ひみつの入口','おかわり','かくれんぼ','まんしつ']);
- assert.deepEqual(SERIES[1].episodes.map(e=>e.title),['葉っぱの行き先','かげのせいくらべ','くものおやつ','いしのひなた','かたつむりのかさ','みずたまりのそら','おなかのおへんじ','かぜのかくれんぼ','くものいす','くしゃみのしゅっぱつ','しずくのまちあわせ','おさんぽのおきゃくさん','かえりみちのおと','とんぼのとまりぎ','どんぐりのぼうし','ありさんのさんぽみち','はっぱのおめん','ちいさなふね','ゴールがにげた','ふーのあと','ちかみち','めじるし','くさのトンネル','ちず','いちばんのり','きのぼり','おいてけない','みてて','ひみつきち','とくべつ','おみせやさん','おかねもち','ふかふかベッド','もうちょっとだけ','おやつのじかん','さいごのいっぽん']);
+ assert.deepEqual(SERIES[1].episodes.map(e=>e.title),['葉っぱの行き先','かげのせいくらべ','くものおやつ','いしのひなた','かたつむりのかさ','みずたまりのそら','おなかのおへんじ','かぜのかくれんぼ','くものいす','くしゃみのしゅっぱつ','しずくのまちあわせ','おさんぽのおきゃくさん','かえりみちのおと','とんぼのとまりぎ','どんぐりのぼうし','ありさんのさんぽみち','はっぱのおめん','ちいさなふね','ゴールがにげた','ふーのあと','ちかみち','めじるし','くさのトンネル','ちず','いちばんのり','きのぼり','おいてけない','みてて','ひみつきち','とくべつ','おみせやさん','おかねもち','ふかふかベッド','もうちょっとだけ','おやつのじかん','さいごのいっぽん','ゆげがにげた','きのうのだん','まがったとこ','おへやでも','さむいひ']);
  const ids=allEpisodes().map(e=>e.id);assert.equal(new Set(ids).size,ids.length);
 });
 
 // 制作中で まだ catalog に ない 話（ここに 書いた 話だけ catalog に なくてよい）。
 // クリスマス編（season-02〜06）は 2026-11-24 に catalog に 入ったので、いまは なし
 const PENDING_EPS=new Set();
+// catalog と 画像は あるが、どの ごほうびで 読めるかが まだ きまっていない 話（ちきん 確認待ち）。ごほうびに 入れたら ここから 消す
+//   season-08「おとしだま」（2026-12-03 追加。1月まで とっておく）。season-07 は 12/11 に 雪の道へ
+const UNASSIGNED_EPS=new Set(['season-08']);
 test('ごほうび：マンガの話は どれか1つの ごほうび（ゲート・自動解放・毎日の ごほうび）にだけ入る。話IDは catalog にある', ()=>{
  const seen=new Map();let pending=0;
  for(const [id,r] of [...Object.entries(REWARDS),...AUTO_MANGA.map(a=>[a.id,a]),...DAILY_GIFTS.map(g=>[g.id,g])])for(const ep of r.manga??[]){
@@ -55,9 +58,20 @@ test('ごほうび：マンガの話は どれか1つの ごほうび（ゲー�
   assert.ok(!seen.has(ep),`${ep} が ${seen.get(ep)} と ${id} の両方にある`);seen.set(ep,id);
  }
  assert.equal(pending,0);
- assert.equal(seen.size,allEpisodes().length);
+ for(const ep of UNASSIGNED_EPS)assert.ok(episodeById(ep)&&!seen.has(ep),ep);
+ assert.equal(seen.size,allEpisodes().length-UNASSIGNED_EPS.size);
  // マンガは ドリルの問題には 効かない・3DPハウス来訪フラグもつけない
  for(const [id,r] of Object.entries(REWARDS))if(r.manga){assert.deepEqual(r.effects,[],id);assert.ok(!r.house,id);assert.ok(!r.secret,id);}
+});
+
+test('ごほうび未定の 話（season-08）：画像は あるが、だれの 本だなにも まだ 出ない',()=>{
+ for(const ep of UNASSIGNED_EPS){
+  assert.equal(episodePages(ep,'/').length,1,ep);
+  assert.ok(existsSync(new URL(`../public/${MANGA_PAGES[ep][0].src}`,import.meta.url)),ep);
+ }
+ // マンガの ごほうびを ぜんぶ 開けた 子でも 読めない（ごほうびが きまるまで）
+ const all=new Set(Object.values(REWARDS).flatMap(r=>r.manga??[]));
+ assert.deepEqual(readableEpisodes('season',all).map(e=>e.id).filter(id=>UNASSIGNED_EPS.has(id)),[]);
 });
 
 test('マップ：マンガは もとの空き枠と、大きいゲートの手前の 小さいマス（1話ずつ）。道の合計 pt は もとのまま', ()=>{

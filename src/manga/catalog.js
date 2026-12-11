@@ -59,6 +59,12 @@ export const SERIES=[
    {id:'daily-34',no:34,title:'もうちょっとだけ'},
    {id:'daily-35',no:35,title:'おやつのじかん'},
    {id:'daily-36',no:36,title:'さいごのいっぽん'},
+   // 2026-12-10 到着。雪の道（yuki-02・05・09・13・17）
+   {id:'daily-37',no:37,title:'ゆげがにげた'},
+   {id:'daily-38',no:38,title:'きのうのだん'},
+   {id:'daily-39',no:39,title:'まがったとこ'},
+   {id:'daily-40',no:40,title:'おへやでも'},
+   {id:'daily-41',no:41,title:'さむいひ'},
   ]},
  // 季節の本：イベントの話。ピヨ探検の マップの マス（ハロウィンは slot-e）で ふえる
  {id:'season',title:'季節の本',folder:'03_event',color:'#e8893a',ink:'#4a2d5c',paper:'#fbf0e2',
@@ -72,6 +78,11 @@ export const SERIES=[
    {id:'season-04',no:4,title:'ツリーの星',label:'クリスマス 第3話'},
    {id:'season-05',no:5,title:'ケンタッキー',label:'クリスマス 第4話'},
    {id:'season-06',no:6,title:'イブのごちそう',label:'クリスマス 第5話'},
+   // 2026-11-29・30 到着の 1ページ4コマ（絵の中に タイトルなし。タイトルは 実装側で つけた）。
+   // season-07：去年の クリスマスの おもいで（クリスマス編の 続きでは ない。2026-12-11 ちきん）。雪の道の 1マス目（yuki-01）
+   // season-08：おとしだま。1月まで とっておく（2026-12-11 ちきん）。ごほうびの マスが できるまで 本だなには 出ない
+   {id:'season-07',no:7,title:'配達しゅっぱつ！',label:'クリスマスの おもいで'},
+   {id:'season-08',no:8,title:'おとしだま',label:'お正月 第1話'},
   ]},
 ];
 export const seriesById=id=>SERIES.find(s=>s.id===id)??null;

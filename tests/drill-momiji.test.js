@@ -93,8 +93,8 @@ test('もみじの もり：26〜33話も ひらける。曲を ひらかなく�
  assert.equal(nodeState(season(p),nodeById('momiji-goal'),N1),'fog');
  // 11/8 から ぜんぶの マスに 中身が ある（全体 840pt。11/13 に 奥の道を 20・30pt に）
  assert.deepEqual(MOMIJI.nodes.filter(n=>!n.reward).map(n=>n.id),['momiji-start']);
- const total=MOMIJI.nodes.filter(n=>n.reward).reduce((a,n)=>a+n.cost,0);
- assert.equal(total,840);
+ const total=MOMIJI.nodes.filter(n=>n.reward&&!n.id.startsWith('yuki-')).reduce((a,n)=>a+n.cost,0);
+ assert.equal(total,840);   // 雪の道（12/11〜）は drill-yuki.test.js
 });
 
 const BEFORE_OKU=['momiji-01','momiji-02','momiji-morisaku','momiji-usako','momiji-04','momiji-05','momiji-34','momiji-secret','momiji-36','momiji-st1','momiji-40','momiji-35','momiji-37','momiji-st2','momiji-41'];
@@ -194,11 +194,11 @@ test('協力ゴール：この端末で 見たかは 記録の データと べ�
  assert.equal(new CubeStore({adapter:localCubeAdapter(storage)}).coopSeen(),true);
 });
 
-test('大ゴール：いちばん おくで 100pt。全体は 840pt', ()=>{
+test('大ゴール：もみじの いちばん おくで 100pt。もみじの 全体は 840pt（その 先は 雪の道）', ()=>{
  const goal=nodeById('momiji-goal');
  assert.equal(goal.cost,100);assert.equal(goal.reward,'switch2');
  assert.deepEqual(goal.requires,['momiji-oku-14']);
- assert.equal(MOMIJI.nodes.reduce((a,n)=>a+n.cost,0),840);
+ assert.equal(MOMIJI.nodes.filter(n=>!n.id.startsWith('yuki-')).reduce((a,n)=>a+n.cost,0),840);
 });
 
 test('前に ひらいた もみじの マスは 記録も pt も そのまま', ()=>{

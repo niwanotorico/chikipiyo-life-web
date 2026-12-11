@@ -1,4 +1,4 @@
-// 本だなのマンガ：元PNG → 配信用 WebP。元PNGは そのまま残す（読むだけ）。
+// 本だなのマンガ：元PNG（JPG も可） → 配信用 WebP。元の画像は そのまま残す（読むだけ）。
 //   node scripts/build-manga.mjs [--src <元PNGのフォルダ>] [--quality 85] [--max-width 1200] [--only mc-01,daily-02]
 // 元PNGの置き場所（既定：../piyodrill/manga）。シリーズのフォルダは catalog.js の folder
 //   <src>/01_minecraft/ちきんとぴよこたち_マイクラ自動化の沼.png   （名前に話のタイトルが入っていればよい。下の findEpisode）
@@ -41,8 +41,8 @@ function findEpisode(seriesDir,title){
  if(!existsSync(seriesDir))return null;
  const hits=readdirSync(seriesDir).filter(name=>name.normalize('NFC').includes(title.normalize('NFC'))).sort(byName);
  const dir=hits.find(name=>statSync(join(seriesDir,name)).isDirectory());
- if(dir)return readdirSync(join(seriesDir,dir)).filter(f=>/\.png$/i.test(f)).sort(byName).map(f=>join(seriesDir,dir,f));
- const files=hits.filter(name=>/\.png$/i.test(name)).map(name=>join(seriesDir,name));
+ if(dir)return readdirSync(join(seriesDir,dir)).filter(f=>/\.(png|jpe?g)$/i.test(f)).sort(byName).map(f=>join(seriesDir,dir,f));
+ const files=hits.filter(name=>/\.(png|jpe?g)$/i.test(name)).map(name=>join(seriesDir,name));
  return files.length?files:null;
 }
 

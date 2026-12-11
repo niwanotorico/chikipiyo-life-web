@@ -40,7 +40,21 @@ const PARENT_LABELS={
   piyomi:{name:'シュークリーム券',note:'奥の道 oku-11。親から渡す 現実の ごほうび'},
   piyokichi:{name:'シュークリーム券',note:'奥の道 oku-11。親から渡す 現実の ごほうび'},
  },
+ // 雪の道（12/11〜）の 券。奥の道の 券とは べつに もう1まいずつ
+ 'yuki-mac':{
+  piyomi:{name:'マクドナルド ランチ券',note:'雪の道 yuki-06。親から渡す 現実の ごほうび'},
+  piyokichi:{name:'マクドナルド ランチ券',note:'雪の道 yuki-06。親から渡す 現実の ごほうび'},
+ },
+ 'yuki-cream':{
+  piyomi:{name:'シュークリーム券',note:'雪の道 yuki-14。親から渡す 現実の ごほうび'},
+  piyokichi:{name:'シュークリーム券',note:'雪の道 yuki-14。親から渡す 現実の ごほうび'},
+ },
 };
+// 雪の道の あとで きまる マス（cosmicube.js の YUKI_LATER）。中身が きまったら ここと REWARDS を 書きかえる
+for(const no of ['03','07','10','11','15','18','19']){
+ const label={name:'（未定）ゆきの みちの ごほうび',note:`雪の道 yuki-${no}。中身は ちきんが あとで きめる（開けた 記録は のこる）`};
+ PARENT_LABELS[`yuki-${no}-later`]={piyomi:label,piyokichi:label};
+}
 export function parentLabel(rewardId,player){return PARENT_LABELS[rewardId]?.[player]??null;}
 
 // 開けた子の画面で 中身を 見せる ひみつの ごほうび（2026-11-12 ちきんの決定）。開ける前は これまでどおり ❓。

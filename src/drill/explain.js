@@ -135,6 +135,26 @@ const WORD=[
  [/^(\d+)mmは 何cm/,n=>[fromTenths(Number(n)),`1mm＝0.1cm。${n}mmは 0.1cmが ${n}こ`]],
  [/^1m (\d)0cmは 何m/,n=>[fromTenths(10+Number(n)),`10cm＝0.1m。${n}0cmは 0.${n}m なので 1mと あわせて`]],
  [/^(\d)0cmは 何m/,n=>[fromTenths(Number(n)),`10cm＝0.1m。${n}0cmは 0.1mが ${n}こ`]],
+ // 12月：小数の しくみ
+ [/^0\.1を (\d+)こ 集めた 数/,n=>[fromTenths(Number(n)),`0.1が 10こで 1。0.1が ${n}こで ${fromTenths(Number(n))}`]],
+ [/^([\d.]+)は 0\.1を 何こ 集めた/,a=>[toTenths(a),`${a} を 0.1 の いくつ分か 考えよう`]],
+ [/^1を (\d)こと 0\.1を (\d)こ 合わせた/,(a,b)=>[fromTenths(Number(a)*10+Number(b)),`1が ${a}こで ${a}、0.1が ${b}こで 0.${b}。合わせて`]],
+ [/^10を (\d)こ、1を (\d)こ、0\.1を (\d)こ 合わせた/,(t,o,f)=>[fromTenths(Number(t)*100+Number(o)*10+Number(f)),`十の位 ${t}、一の位 ${o}、小数第一位 ${f}`]],
+ [/^(\d+)は ([\d.]+)より いくつ 大きい/,(n,a)=>[fromTenths(Number(n)*10-toTenths(a)),`ちがいは ひき算：${n}−${a}`]],
+ [/^([\d.]+)Lの .+と ([\d.]+)Lの .+を 合わせると/,(a,b)=>[fromTenths(toTenths(a)+toTenths(b)),`合わせるので たし算：${a}＋${b}`]],
+ [/^(\d+)\.(\d)の 小数第一位の 数字/,(w,f)=>[Number(f),`小数点の すぐ 右の 位が 小数第一位。${w}.${f} の 小数第一位は`]],
+ // 12月：重さ（1kg＝1000g、1t＝1000kg）
+ [/^(\d+)kgは 何g/,n=>[Number(n)*1000,`1kg＝1000g。${n}kgは 1000gの ${n}こ分`]],
+ [/^(\d+)kg (\d+)gは 何g/,(a,g)=>[Number(a)*1000+Number(g),`${a}kg＝${Number(a)*1000}g。${g}gと 合わせて`]],
+ [/^(\d+)gは (\d+)kg 何g/,(n,a)=>[Number(n)-Number(a)*1000,`${a}kg＝${Number(a)*1000}g。のこりは ${n}−${Number(a)*1000}`]],
+ [/^(\d+)tは 何kg/,n=>[Number(n)*1000,`1t＝1000kg。${n}tは 1000kgの ${n}こ分`]],
+ [/^(\d+)kgは 何t/,n=>[Number(n)/1000,`1000kg＝1t。${n}kgは 1000kgの ${Number(n)/1000}こ分`]],
+ [/^(\d+)kmは 何m/,n=>[Number(n)*1000,`1km＝1000m`]],
+ [/^(\d+)Lは 何mL/,n=>[Number(n)*1000,`1L＝1000mL`]],
+ [/^1本 (\d+)gの えんぴつを (\d+)本、(\d+)gの 筆箱/,(p,n,c)=>[Number(p)*Number(n)+Number(c),`えんぴつは ${p}×${n}＝${Number(p)*Number(n)}g。筆箱の ${c}gと 合わせて`]],
+ [/^(\d+)gの かごに (?:(\d+)kg )?(\d+)gの/,(box,k,g)=>[Number(box)+Number(k??0)*1000+Number(g),`かごの 重さも 入れて たし算`]],
+ [/^(?:(\d+)kg )?(\d+)gと (?:(\d+)kg )?(\d+)gを 合わせると 何g/,(a,x,b,y)=>[Number(a??0)*1000+Number(x)+Number(b??0)*1000+Number(y),`gに そろえて たし算`]],
+ [/が (?:(\d+)kg )?(\d+)g あります。(?:(\d+)kg )?(\d+)g つかうと/,(a,x,b,y)=>[Number(a??0)*1000+Number(x)-Number(b??0)*1000-Number(y),`gに そろえて ひき算：${Number(a??0)*1000+Number(x)}−${Number(b??0)*1000+Number(y)}`]],
 ];
 function wordWhy(text,ans){
  for(const [re,fn] of WORD){

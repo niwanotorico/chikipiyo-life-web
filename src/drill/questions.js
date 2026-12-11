@@ -234,25 +234,97 @@ function ballsBoxQ(rng,r,rows,cols){
  const side=rng()<.5?'たて':'横',k=side==='たて'?rows:cols,d=r*2;
  return figLen(`半径 ${r}cmの ボールが 箱に ぴったり 入っています（真上から 見た 図）。${side}の 長さは？`,ballsBoxFigure(rows,cols,`${r}cm`),d*k,[r*k,d*(k+1)],`ボールの 直径は ${r}×2＝${d}cm。${side}に ${k}こ ならぶので ${d}×${k}＝${d*k}cm`);
 }
-// 週ごとの 型（subjects/piyomi-g3-nov.js の weeks と 同じ じゅんばん）
+// 11月の 週ごとの 型（いまは ふくしゅう用。12月の 型は 下の PIYOMI_DEC_MATH）
 const PIYOMI_NOV_MATH=[
  {easy:['divTens','mulThreeEasy'],normal:['mul3x1','div2x1','mulThree'],hard:['fracOf','mul3x1Carry'],boss:['mul3x1Big','mulThreeBig']},
  {easy:['circleWord','centerPick'],normal:['diamFromRadius','radiusFromDiam','compassOpen'],hard:['circlesRow'],boss:['circlesOverlap']},
  {easy:['sphereWord','centerPick'],normal:['decimalTenths','dLtoL','sphereDiam','ballsBox'],hard:['mmToCm','flowerPick'],boss:['ballsBoxBig']},
  {easy:['decimalWord'],normal:['cmToM','decimalCount','squareArcPick'],hard:['flowerPick','squareArcPick','mmToCm'],boss:['circlesOverlap','ballsBoxBig','mul3x1Big']},
 ];
-// その日の 算数の型（ゾーンごと）：いつもの算数・10月・前の週は 少しずつ、いまの週を 多めに（同じ名前を くり返して 出やすくする）
+// 12月教材の算数（ぴよみ：小数のしくみ・小数のたし算と ひき算・重さ）。週ごとに 単元が ふえる
+// 重さは「何kg何g」の 2つの 答えに ならないよう、答えは いつも ひとつの数（g か kg か t）にする
+const kgg=g=>g%1000===0?`${g/1000}kg`:g<1000?`${g}g`:`${Math.floor(g/1000)}kg ${g%1000}g`;   // 3200 → "3kg 200g"
+const ineq=(a,b)=>a>b?'>':a<b?'<':'=';
+// たんいの 3択：[問題文, 正解, まちがい1, まちがい2, ひとこと]。ひとことは ちきん 未確認なので null（まちがえても 出さない）
+const UNIT_WORDS=[
+ ['1円玉 1まいの 重さは？','1g','1kg','1t',null],
+ ['水 1Lの 重さは？','1kg','1g','1t',null],
+ ['乗用車 1台の 重さは だいたい？','1t','1kg','1g',null],
+ ['生まれたばかりの 赤ちゃんの 体重は だいたい？','3kg','3g','3t',null],
+ ['1t（トン）は 何kg？','1000kg','100kg','10kg',null],
+ ['「m（ミリ）」が つく たんいは どれ？','mL','kg','km',null],
+ ['「k（キロ）」が つく たんいは どれ？','km','mm','mL',null],
+];
+const piyomiDecMakers={
+ // 1週め：小数のしくみ（0.1の いくつ分・位・大小）
+ decGather(rng){const n=notRound(rng,11,59);return q('word','小数',[`0.1を ${n}こ 集めた 数は？`],tenths(n),{decimal:true});},
+ decHowMany(rng){const t=notRound(rng,12,89);return q('word','小数',[`${tenths(t)}は 0.1を 何こ 集めた 数？`],t,{unit:'こ'});},
+ decMake(rng){const a=int(rng,1,9),b=int(rng,1,9);return q('word','小数',[`1を ${a}こと 0.1を ${b}こ 合わせた 数は？`],tenths(a*10+b),{decimal:true});},
+ decMake10(rng){const t=int(rng,1,4),o=int(rng,1,9),f=int(rng,1,9);return q('word','小数',[`10を ${t}こ、1を ${o}こ、0.1を ${f}こ 合わせた 数は？`],tenths(t*100+o*10+f),{decimal:true});},
+ decFirstPlace(rng){const t=notRound(rng,101,499);return q('word','小数',[`${tenths(t)}の 小数第一位の 数字は？`],t%10);},
+ // 不等号の 3択：ならびは いつも ＞・＜・＝（どれが 正解でも 同じ 場所）
+ decCompare(rng){
+  let a,b;do{a=int(rng,3,69);b=rng()<.6?a+pick(rng,[-11,-9,-1,1,9,11]):int(rng,3,69);}while(a===b||b<1||(a%10===0&&b%10===0));
+  // ひとことは 数から 作る（0.1の いくつ分で くらべる）。表示の 小数で くらべなおして 同じときだけ つける
+  const sign=ineq(a,b),check=ineq(Number(tenths(a)),Number(tenths(b))),why=sign===check?`0.1の いくつ分で くらべよう：${tenths(a)}は ${a}こ、${tenths(b)}は ${b}こ → ${tenths(a)} ${sign} ${tenths(b)}`:null;
+  return q('choice','小数',[`${tenths(a)} □ ${tenths(b)}　□に 入るのは？`],sign,{choices:['>','<','='],why});
+ },
+ decFromWhole(rng){const n=int(rng,2,9),k=int(rng,1,9);return q('word','小数',[`${n}は ${tenths(n*10-k)}より いくつ 大きい？`],tenths(k),{decimal:true});},
+ // 2週め：小数の たし算・ひき算（筆算）
+ decAddEasy(rng){const ao=int(rng,1,5),bo=int(rng,1,8-ao),af=int(rng,1,7),bf=int(rng,1,8-af);return q('decAdd','小数',eq(tenths(ao*10+af),'+',tenths(bo*10+bf)),tenths(ao*10+af+bo*10+bf),{decimal:true});},
+ decSubEasy(rng){const ao=int(rng,3,9),bo=int(rng,1,ao-1),af=int(rng,2,9),bf=int(rng,1,af-1);return q('decSub','小数',eq(tenths(ao*10+af),'−',tenths(bo*10+bf)),tenths((ao-bo)*10+af-bf),{decimal:true});},
+ decAddCarry(rng){const ao=int(rng,1,6),bo=int(rng,1,7-ao),af=int(rng,2,9),bf=int(rng,Math.max(1,11-af),9);const a=ao*10+af,b=bo*10+bf;return q('decAdd','小数',eq(tenths(a),'+',tenths(b)),tenths(a+b),{decimal:true});},
+ decSubBorrow(rng){const ao=int(rng,3,9),bo=int(rng,1,ao-1),af=int(rng,0,7),bf=int(rng,af+1,9);const a=ao*10+af,b=bo*10+bf;return q('decSub','小数',eq(tenths(a),'−',tenths(b)),tenths(a-b),{decimal:true});},
+ decJuice(rng){const a=notRound(rng,11,29),b=notRound(rng,11,19);return q('word','小数',[`${tenths(a)}Lの ジュースと ${tenths(b)}Lの ジュースを 合わせると 何L？`],tenths(a+b),{unit:'L',decimal:true});},
+ // 小数と 整数（6.7＋8、8−3.9）・答えが 整数に なる（2.8＋3.2）
+ decAddWhole(rng){
+  if(rng()<.5){const a=notRound(rng,12,89),n=int(rng,2,9);return rng()<.5?q('decAdd','小数',eq(tenths(a),'+',n),tenths(a+n*10),{decimal:true}):q('decAdd','小数',eq(n,'+',tenths(a)),tenths(a+n*10),{decimal:true});}
+  const n=int(rng,3,15),b=notRound(rng,11,n*10-2);return q('decSub','小数',eq(n,'−',tenths(b)),tenths(n*10-b),{decimal:true});
+ },
+ decAddToWhole(rng){const a=notRound(rng,11,59),w=int(rng,Math.floor(a/10)+2,9);return q('decAdd','小数',eq(tenths(a),'+',tenths(w*10-a)),String(w),{decimal:true});},
+ decAdd2(rng){const a=notRound(rng,101,189),b=notRound(rng,21,99);return q('decAdd','小数',eq(tenths(a),'+',tenths(b)),tenths(a+b),{decimal:true});},
+ decSub2(rng){const a=notRound(rng,111,199),b=notRound(rng,21,Math.min(99,a-12));return q('decSub','小数',eq(tenths(a),'−',tenths(b)),tenths(a-b),{decimal:true});},
+ // 3週め：重さ（g・kg・はかり）
+ kgToG(rng){const n=int(rng,1,6);return q('word','重さ',[`${n}kgは 何g？`],n*1000,{unit:'g'});},
+ kgGtoG(rng){const a=int(rng,1,4),g=pick(rng,[100,200,300,400,500,600,700,800,900,50,60,250,750]);return q('word','重さ',[`${a}kg ${g}gは 何g？`],a*1000+g,{unit:'g'});},
+ gToKgRest(rng){const a=int(rng,1,4),g=pick(rng,[200,300,500,600,800,70,450]);return q('word','重さ',[`${a*1000+g}gは ${a}kg 何g？`],g,{unit:'g'});},
+ weightAdd(rng){const box=pick(rng,[150,200,250,300]),fr=pick(rng,[600,700,800,900,1200,1500]),item=pick(rng,['みかん','りんご']);return q('word','重さ',[`${box}gの かごに ${kgg(fr)}の ${item}を 入れました。全体の 重さは 何g？`],box+fr,{unit:'g'});},
+ weightSum(rng){const a=int(rng,1,2)*1000+pick(rng,[300,400,600,700]),b=int(rng,1,2)*1000+pick(rng,[200,500,800]);return q('word','重さ',[`${kgg(a)}と ${kgg(b)}を 合わせると 何g？`],a+b,{unit:'g'});},
+ pencilCase(rng){const p=int(rng,4,6),n=int(rng,3,8),c=int(rng,120,190);return q('word','重さ',[`1本 ${p}gの えんぴつを ${n}本、${c}gの 筆箱に 入れました。全体の 重さは 何g？`],p*n+c,{unit:'g'});},
+ // kg の 食べ物は カレー屋さんの ざいりょうの ざいこ（じゃがいも・にんじんは「つかう」で よい）
+ curryStock(rng){
+  const ing=pick(rng,['じゃがいも','にんじん','たまねぎ']);let a,b;
+  do{a=int(rng,2,5)*1000+pick(rng,[100,200,300,400]);b=int(rng,1,2)*1000+pick(rng,[300,500,600,800]);}while(a-b<300);
+  return q('word','重さ',[`カレー屋さんに ${ing}が ${kgg(a)} あります。${kgg(b)} つかうと、のこりは 何g？`],a-b,{unit:'g'});
+ },
+ // 4週め：t（トン）・たんいの かんけい
+ tToKg(rng){const n=int(rng,1,5);return q('word','重さ',[`${n}tは 何kg？`],n*1000,{unit:'kg'});},
+ kgToT(rng){const n=int(rng,2,9);return q('word','重さ',[`${n*1000}kgは 何t？`],n,{unit:'t'});},
+ kmToM(rng){const n=int(rng,1,4);return q('word','たんい',[`${n}kmは 何m？`],n*1000,{unit:'m'});},
+ literToML(rng){const n=int(rng,1,3);return q('word','たんい',[`${n}Lは 何mL？`],n*1000,{unit:'mL'});},
+ unitWord(rng){return wordPick(rng,'重さ',UNIT_WORDS);},
+};
+// 週ごとの 型（subjects/piyomi-g3-dec.js の weeks と 同じ じゅんばん）
+const PIYOMI_DEC_MATH=[
+ {easy:['decGather','decHowMany'],normal:['decMake','decFirstPlace','decCompare'],hard:['decMake10','decCompare'],boss:['decFromWhole','decMake10']},
+ {easy:['decAddEasy','decSubEasy'],normal:['decAddCarry','decSubBorrow','decJuice'],hard:['decAddWhole','decAddToWhole'],boss:['decAdd2','decSub2']},
+ {easy:['kgToG'],normal:['kgGtoG','gToKgRest'],hard:['weightAdd','weightSum'],boss:['pencilCase','curryStock']},
+ {easy:['tToKg','unitWord'],normal:['kgToT','kmToM','literToML','unitWord'],hard:['gToKgRest','decAddWhole','decSubBorrow'],boss:['curryStock','decAdd2','weightSum']},
+];
+// 11月の 算数は ふくしゅう：4週ぶんの 型を 1つずつ（同じ型は 1回だけ）
+const PIYOMI_NOV_REVIEW=Object.fromEntries(['easy','normal','hard','boss'].map(zone=>[zone,[...new Set(PIYOMI_NOV_MATH.flatMap(w=>w[zone]))]]));
+// その日の 算数の型（ゾーンごと）：いつもの算数・10月・11月・前の週は 少しずつ、いまの週を 多めに（同じ名前を くり返して 出やすくする）
 function piyomiMixPools(dayKey){
  const now=weekIndex(SUBJECT_BANKS.piyomi.weeks,dayKey),pools={};
  for(const zone of ['easy','normal','hard','boss']){
-  const cur=PIYOMI_NOV_MATH[now][zone],earlier=PIYOMI_NOV_MATH.slice(0,now).flatMap(w=>w[zone]);
-  pools[zone]=[...piyomiPools[zone],...piyomiOctPools[zone],...earlier,...earlier,...cur,...cur,...cur,...cur];
+  const cur=PIYOMI_DEC_MATH[now][zone],earlier=PIYOMI_DEC_MATH.slice(0,now).flatMap(w=>w[zone]);
+  pools[zone]=[...piyomiPools[zone],...piyomiOctPools[zone],...PIYOMI_NOV_REVIEW[zone],...earlier,...earlier,...cur,...cur,...cur,...cur];
  }
  return pools;
 }
 // 4教科シャッフルの算数の枠で使う型。pools(dayKey) → {easy,normal,hard,boss}
 export const MIX_MATH_POOLS={
- piyomi:{makers:{...piyomiMakers,...piyomiOctMakers,...piyomiNovMakers},pools:piyomiMixPools},
+ piyomi:{makers:{...piyomiMakers,...piyomiOctMakers,...piyomiNovMakers,...piyomiDecMakers},pools:piyomiMixPools},
  piyokichi:{makers:piyokichiMakers,pools:()=>piyokichiPools},
 };
 

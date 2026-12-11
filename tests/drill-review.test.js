@@ -70,14 +70,23 @@ test('11月の 3択の 理由：問題文と 1対1（下書きは false）',()=>
  }
 });
 
-test('11月の 算数：かんがえかたが どの問題にも 出て、答えと 合う（図・ことばの 3択は ひとことが 出る）',()=>{
- let n=0;
- for(let d=1;d<=30;d++)for(let r=0;r<5;r++)for(const q of makeQuestionSet('piyomi',seededRandom(d*7+r),undefined,{dayKey:`2026-11-${String(d).padStart(2,'0')}`,round:r}).filter(q=>q.subject==='算数')){
+test('12月の 算数（11月・10月の ふくしゅうも）：かんがえかたが 出て、答えと 合う。3択は 不等号・図に ひとこと、たんいの 3択は ちきん 未確認なので 出さない',()=>{
+ let n=0,unit=0;
+ for(let d=1;d<=31;d++)for(let r=0;r<5;r++)for(const q of makeQuestionSet('piyomi',seededRandom(d*7+r),undefined,{dayKey:`2026-12-${String(d).padStart(2,'0')}`,round:r}).filter(q=>q.subject==='算数')){
   n++;const w=explain(q);
+  if(q.choices&&q.label==='重さ'){unit++;assert.equal(w,null,q.text);continue;}
   assert.ok(w,`説明なし ${q.kind} ${q.text}`);
   if(!q.choices)assert.ok(w.includes(String(q.answer)),`答えが 入っていない ${q.text} → ${w}`);
+  else if(/□に 入るのは？$/.test(q.text))assert.ok(w.endsWith(q.text.split('　')[0].replace('□',q.answer)),`${q.text} → ${w}`);
  }
- assert.ok(n>400);
+ assert.ok(n>400);assert.ok(unit>0);
+});
+
+test('12月の 説明は まちがった 答えには 出ない',()=>{
+ assert.equal(explain({kind:'word',tokens:['3kg 200gは 何g？'],answer:'3020',unit:'g'}),null);
+ assert.equal(explain({kind:'word',tokens:['カレー屋さんに じゃがいもが 3kg 200g あります。1kg 800g つかうと、のこりは 何g？'],answer:'2400',unit:'g'}),null);
+ assert.equal(explain({kind:'decAdd',tokens:['2.8','+','3.2','=',{box:true}],answer:'5',decimal:true}),null);
+ assert.equal(explain({kind:'word',tokens:['44.4の 小数第一位の 数字は？'],answer:'3'}),null);
 });
 
 const run=(qs,oks)=>({questions:qs,answers:oks.map((ok,i)=>({id:qs[i].id,ok,given:ok?qs[i].answer:'0'}))});

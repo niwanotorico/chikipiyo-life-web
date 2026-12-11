@@ -22,7 +22,12 @@ export const UPDATE_FROM='2026-10-07';
 // チキンポイント（11/8〜）：もみじの 足す道の マス。金額は マスごとに きまっている（2人 おなじ）。開けるまで 見せない（スクラッチで 出す）。
 // rewards の 記録は ごほうびID ごとに 1つなので、IDは マスごとに わける（chicken-<ノードID>）。通帳の 取り込みは この記録を 読む
 // 11/13 ちきんの決定で 奥の道を 最終形に：スクラッチは oku-02・05・09・13・14 の 5マス（まだ だれも 開けていない ときに かえた）
-export const CHICKEN_POINTS={'momiji-oku-02':5,'momiji-oku-05':5,'momiji-oku-09':40,'momiji-oku-13':10,'momiji-oku-14':15};
+export const CHICKEN_POINTS={'momiji-oku-02':5,'momiji-oku-05':5,'momiji-oku-09':40,'momiji-oku-13':10,'momiji-oku-14':15,
+ // 12/11 ちきんの決定：雪の道の スクラッチ（5pt は なし。40pt は いちばん おく）
+ 'yuki-04':10,'yuki-08':10,'yuki-12':10,'yuki-16':15,'yuki-20':40};
+// 雪の道（12月）で 中身を あとで きめる マス（2026-12-11 ちきんの決定）。30pt で 開けられて 道は すすむ。
+// 開けた 記録には ごほうびID だけ 入る。中身が きまったら、その ごほうびIDの REWARDS を 書きかえる（記録は かきかえない）
+export const YUKI_LATER=['yuki-03','yuki-07','yuki-10','yuki-11','yuki-15','yuki-18','yuki-19'];
 export const REWARDS={
  // うさこ：11月の「もみじの もり」の マス
  usako:{icon:'🐰',name:'うさこ',note:'もんだいに うさこが でてくる',effects:['usako']},   // 3DPハウス来訪は GLB ができたら house:true を足す
@@ -98,6 +103,18 @@ export const REWARDS={
  // 奥の道の 現実の ごほうび（11/13〜）。開けた子には 中身が 見える（secret では ない）。親から 渡す
  'momiji-oku-mac':{icon:'🍔',name:'マクドナルド ランチ券',note:'マクドナルドで ランチが たべられるよ',effects:[]},
  'momiji-oku-cream':{icon:'🧁',name:'シュークリーム券',note:'シュークリームが たべられるよ',effects:[]},
+ // 雪の道（12月）。マンガ：去年の クリスマスの おもいで（季節の本）と 日常本 37〜41話
+ 'manga-50':{icon:'🎄',name:'マンガ「配達しゅっぱつ！」',note:'3DPハウスの 本だなで よめるよ',manga:['season-07'],effects:[]},
+ 'manga-51':{icon:'📚',name:'マンガ「ゆげがにげた」',note:'3DPハウスの 本だなで よめるよ',manga:['daily-37'],effects:[]},
+ 'manga-52':{icon:'📚',name:'マンガ「きのうのだん」',note:'3DPハウスの 本だなで よめるよ',manga:['daily-38'],effects:[]},
+ 'manga-53':{icon:'📚',name:'マンガ「まがったとこ」',note:'3DPハウスの 本だなで よめるよ',manga:['daily-39'],effects:[]},
+ 'manga-54':{icon:'📚',name:'マンガ「おへやでも」',note:'3DPハウスの 本だなで よめるよ',manga:['daily-40'],effects:[]},
+ 'manga-55':{icon:'📚',name:'マンガ「さむいひ」',note:'3DPハウスの 本だなで よめるよ',manga:['daily-41'],effects:[]},
+ // 雪の道の 券（奥の道の 券とは べつに もう1まいずつ。記録は ごほうびIDごと なので IDを わける）
+ 'yuki-mac':{icon:'🍔',name:'マクドナルド ランチ券',note:'マクドナルドで ランチが たべられるよ',effects:[]},
+ 'yuki-cream':{icon:'🧁',name:'シュークリーム券',note:'シュークリームが たべられるよ',effects:[]},
+ // 雪の道の あとで きまる マス（YUKI_LATER）。開ける前も 開けたあとも ❓（中身が きまったら ここを 書きかえる）
+ ...Object.fromEntries(YUKI_LATER.map(nodeId=>[`${nodeId}-later`,{icon:'❄️',name:'ゆきの みちの ❓',note:'なにが はいるかは おたのしみ。きまったら おうちの人が おしえてくれるよ',secret:true,effects:[]}])),
  morisaku:{icon:'🎤',name:'もりと さくま',note:'もんだいに もりと さくまが でてくる',effects:['morisaku']},
  'momiji-song':{icon:'🎵',name:'えんもたけなわ',note:'トップと ドリルで えんもたけなわ が ながれる',effects:['enmo']},
  'momiji-secret':{icon:'🎁',name:'もみじの もりの ❓',note:'なにが あるかは まだ ひみつ。ひらいたら、おうちの人に つたえてね',secret:true},
@@ -179,11 +196,22 @@ export const HARD={
 //  - 11/7：約1か月で 大ゴールに つくように、40・41 の 先に 50pt の 1本道（momiji-oku-01〜14）を 足した。
 //    大ゴールは いちばん おくへ（50→100pt。まだ だれも ひらけない マスなので 記録には 影響しない）。
 //    マップは 縦に スクロール（drill.css の is-momiji）。y は 下の 60% に 今までの マス、上の 40% に 足した道
+//  - 12/11：大ゴールの 先に「雪の道」（yuki-01〜20、30pt ずつ）を 足した（ちきんの決定。新しい マップでは なく もみじの 続き）。
+//    マップの 高さを 175% → 300%（drill.css）にして、今までの マスは 下の 175/300 に（位置だけ。id・pt・記録は そのまま）、上に 雪の道
 const MOMIJI_FROM='2026-11-01';
 const momijiLower=n=>({...n,y:40+n.y*.6});
+const MOMIJI_OLD=175/300;   // 今までの マスが つかう 高さの わりあい（下から）
+const momijiOld=n=>({...n,y:Math.round((100*(1-MOMIJI_OLD)+n.y*MOMIJI_OLD)*100)/100});
+// 雪の道：大ゴールの 上から ジグザグに 20マス（いちばん おくが yuki-20）
+const YUKI_REWARD={1:'manga-50',2:'manga-51',5:'manga-52',9:'manga-53',13:'manga-54',17:'manga-55',6:'yuki-mac',14:'yuki-cream'};
+const yukiNodes=Array.from({length:20},(_,i)=>{
+ const no=i+1,id=`yuki-${String(no).padStart(2,'0')}`;
+ const reward=CHICKEN_POINTS[id]?`chicken-${id}`:YUKI_LATER.includes(id)?`${id}-later`:YUKI_REWARD[no];
+ return {id,x:[50,78,50,22][i%4],y:Math.round((39.6-i*1.9)*100)/100,cost:30,reward,requires:[i?`yuki-${String(i).padStart(2,'0')}`:'momiji-goal'],small:true};
+});
 export const MOMIJI={
  start:'momiji-start',from:MOMIJI_FROM,
- nodes:[...[
+ nodes:[...[...[
   {id:'momiji-start',x:50,y:94,cost:0,reward:null,requires:[],label:'森の 入口'},
   {id:'momiji-01',x:28,y:86,cost:20,reward:'manga-29',requires:['momiji-start'],small:true},
   {id:'momiji-02',x:72,y:86,cost:20,reward:'manga-30',requires:['momiji-start'],small:true},
@@ -218,7 +246,7 @@ export const MOMIJI={
   {id:'momiji-oku-13',x:50,y:10,cost:20,reward:'chicken-momiji-oku-13',requires:['momiji-oku-12'],small:true},
   {id:'momiji-oku-14',x:78,y:7,cost:20,reward:'chicken-momiji-oku-14',requires:['momiji-oku-13'],small:true},
   {id:'momiji-goal',x:40,y:4.5,cost:100,reward:'switch2',requires:['momiji-oku-14'],silhouette:true},
- ].map(n=>({...n,from:MOMIJI_FROM})),
+ ].map(momijiOld),...yukiNodes].map(n=>({...n,from:MOMIJI_FROM})),
 };
 export const momijiOpen=dayKey=>typeof dayKey==='string'&&dayKey>=MOMIJI.from;
 const MAPS={main:MAP,hard:HARD,momiji:MOMIJI};

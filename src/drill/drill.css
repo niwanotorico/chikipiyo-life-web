@@ -540,7 +540,11 @@ body[data-view="map"] .dq-top{display:none}
 .dq-map-space.is-momiji{border-color:#c2541b;background:radial-gradient(ellipse at 50% 12%,#ffc76a66,transparent 60%),linear-gradient(#5a2a14,#8a3a1a 55%,#4a5a22)}
 /* もみじの もりは 道が 長いので、マップの 中だけ 縦に スクロール（下の せつめいは いつも 見える） */
 .dq-map-space.is-momiji{overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
-.dq-map-space.is-momiji .dq-map-lines,.dq-map-space.is-momiji .dq-map-nodes,.dq-map-space.is-momiji .dq-map-stars{bottom:auto;height:175%}
+.dq-map-space.is-momiji .dq-map-lines,.dq-map-space.is-momiji .dq-map-nodes,.dq-map-space.is-momiji .dq-map-stars{bottom:auto;height:300%}
+/* 12月：大ゴールの 上に 雪の道（上 42%）。背景は マスと いっしょに スクロールする（ほしは 雪に みえる） */
+.dq-map-space.is-momiji{isolation:isolate}
+.dq-map-space.is-momiji .dq-map-nodes::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(#2c4a72 0%,#3a5f8a 18%,#55799f 34%,#7f9dbb 40.5%,#8a5a48 43%,#5a2a14 45%,#8a3a1a 72%,#4a5a22 100%)}
 .dq-map-space.is-hard{border-color:#a8324f;background:radial-gradient(ellipse at 50% 15%,#ff7a5a55,transparent 60%),linear-gradient(#3b1240,#5a1a3a 60%,#7a2a2a)}
 .dq-map-star{font-weight:800;opacity:1;color:#ffe27a;font-size:11px}
 .dq-map-star[hidden]{display:none}
