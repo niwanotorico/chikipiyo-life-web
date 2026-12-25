@@ -10,7 +10,7 @@
 
 // 11月・12月も 同じ シーズン（id は 2026-10 のまま）で つづける：pt・ひらいた ゲート・ほし は そのまま 持ちこし。
 // 11月の マスは べつの マップ「もみじの もり」（MOMIJI）に 足していく
-export const SEASON={id:'2026-10',start:'2026-10-03',end:'2026-12-31',title:'ピヨ探検',sub:'ほしぞら と もみじの もり'};
+export const SEASON={id:'2026-10',start:'2026-10-03',end:'2027-01-31',title:'ピヨ探検',sub:'ほしぞら と もみじの もり'};
 export const DAILY_CUBE_SESSIONS=3;   // キューブpt がもらえるのは1日3回まで（storage.js の DAILY_REWARD_SESSIONS と同じ）
 // マンガのゲートは、この日（端末の日付）から。それより前は いままでどおり ❓じゅんびちゅう。
 // 公開した時刻に関係なく 日付で切りかわる（画面を開いたまま 日付をまたいでも、つぎの表示から反映）。ポイントの計算は変えない
@@ -299,8 +299,8 @@ const DAY_RE=/^\d{4}-\d{2}-\d{2}$/;
 const nat=(v,max=100000)=>Number.isSafeInteger(v)&&v>=0?Math.min(v,max):0;
 const day=v=>typeof v==='string'&&DAY_RE.test(v)?v:null;
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
-// earned は 残高の もとなので、古い記録が 切りすてられると pt が へる。10〜12月の 3か月（じぶん 270件＋おうえん 210件＝さいだい 480件）でも あふれない数に
-const EARNED_LIMIT=500,COIN_DAYS_LIMIT=120;
+// earned は 残高の もとなので、古い記録が 切りすてられると pt が へる。10/3〜1/31（じぶん 363件＋おうえん 303件＝さいだい 666件）でも あふれない数に（12/25 に 期限を 1/31 に のばした とき、500→1000・コインの日数 120→400）
+const EARNED_LIMIT=1000,COIN_DAYS_LIMIT=400;
 
 export function sanitizeSeason(raw){
  const r=obj(raw),s=emptySeason();

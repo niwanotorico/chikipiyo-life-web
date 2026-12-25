@@ -12,12 +12,12 @@ const award=(points,extra={})=>({cleared:true,points,...extra});
 function rich(pt,day=N1){let p=emptyCubePlayer();for(let i=0;i<Math.ceil(pt/100);i++){const s=season(p);s.earned.push({id:`r${i}`,day:'2026-10-10',pt:100});}return sanitizeCubePlayer(p);}
 function openPath(p,ids,day=N1){for(const id of ids){const r=openGate(p,id,day);assert.equal(r.ok,true,`${id} ${r.reason}`);p=r.player;}return p;}
 
-test('11〜12月も ピヨ探検pt が たまる（12/31 まで）。1/1 からは 期間外', ()=>{
- assert.equal(SEASON.end,'2026-12-31');
+test('11月〜1月も ピヨ探検pt が たまる（1/31 まで）。2/1 からは 期間外', ()=>{
+ assert.equal(SEASON.end,'2027-01-31');
  let r=recordSession(emptyCubePlayer(),{sessionId:'n1',dayKey:N1,award:award(12)});
  assert.equal(r.reason,'ok');assert.equal(cubeBalance(season(r.player)),12);
- assert.equal(recordSession(r.player,{sessionId:'n2',dayKey:'2026-12-31',award:award(12)}).reason,'ok');
- assert.equal(recordSession(r.player,{sessionId:'n3',dayKey:'2027-01-01',award:award(12)}).reason,'season');
+ assert.equal(recordSession(r.player,{sessionId:'n2',dayKey:'2027-01-31',award:award(12)}).reason,'ok');
+ assert.equal(recordSession(r.player,{sessionId:'n3',dayKey:'2027-02-01',award:award(12)}).reason,'season');
 });
 
 test('10月の pt・ゲートは そのまま 11月に 持ちこし（同じ シーズン）', ()=>{
@@ -210,16 +210,17 @@ test('前に ひらいた もみじの マスは 記録も pt も そのまま',
  assert.equal(season(q).gates['momiji-usako'].cost,30);
 });
 
-test('12/31 まで 毎日3回＋おうえんでも、記録が 切りすてられず pt が へらない', ()=>{
- const days=[];for(let t=Date.parse('2026-10-03');t<=Date.parse('2026-12-31');t+=864e5)days.push(new Date(t).toISOString().slice(0,10));
- assert.equal(days.length,90);
+test('1/31 まで 毎日3回＋おうえんでも、記録が 切りすてられず pt が へらない', ()=>{
+ const days=[];for(let t=Date.parse('2026-10-03');t<=Date.parse('2027-01-31');t+=864e5)days.push(new Date(t).toISOString().slice(0,10));
+ assert.equal(days.length,121);
  let mi=emptyCubePlayer();
  for(const d of days)for(let n=0;n<3;n++)season(mi).earned.push({id:`s${d}-${n}`,day:d,pt:10});
  mi=sanitizeCubePlayer(mi);
- assert.equal(cubeBalance(season(mi)),2700);
+ assert.equal(cubeBalance(season(mi)),3630);
+ assert.equal(Object.keys(sanitizeCubePlayer({...mi,coin:Object.fromEntries(days.map(d=>[d,'c']))}).coin).length,121);
  let ki=emptyCubePlayer();
  for(const d of days)for(let n=0;n<3;n++)season(ki).earned.push({id:`k${d}-${n}`,day:d,pt:10});
  ki=applyCheer(sanitizeCubePlayer(ki),mi);
- assert.equal(season(ki).earned.length,480);
- assert.equal(cubeBalance(season(ki)),2700+210*3);
+ assert.equal(season(ki).earned.length,666);
+ assert.equal(cubeBalance(season(ki)),3630+303*3);
 });
