@@ -237,6 +237,8 @@ export function createCubeMap({cube,audio,particles,flash,reduced,getPlayer,toda
   else if(st==='open'){
    const f=openFace(node.reward,player),got=s.rewards[node.reward];
    h.textContent=`${f.icon} ${f.name}`;p.textContent=f.note+(got?.on?`（${fmtDay(got.on)}に ゲット）`:'');
+   const anime=REWARDS[node.reward]?.anime;
+   if(anime){const b=document.createElement('button');b.type='button';b.className='dq-btn';b.dataset.animePlay=anime;b.textContent='▶ アニメを みる';parts.push(b);}
    if(got?.house&&!REWARDS[node.reward].secret){const q=document.createElement('p');q.textContent='🏠 3DPハウスに あそびにくる じゅんびを しているよ';parts.push(q);}
    if(node.id===COOP_GOAL&&!parent){
     const q=document.createElement('p');
@@ -277,8 +279,9 @@ export function createCubeMap({cube,audio,particles,flash,reduced,getPlayer,toda
 
  // 派手な非ドット演出：キューブがほどけて、光の中からごほうび
  function reveal(player,rewardId){
-  const f=openFace(rewardId,player);
+  const f=openFace(rewardId,player),anime=REWARDS[rewardId]?.anime;
   revealFace(REWARD_ART[rewardId]?artImg(rewardId,'dq-reveal-art'):f.icon,`${f.name} を 手に入れた！`,f.note);
+  if(anime){pendingAnime=anime;$('[data-reveal-skip]').textContent='タップで アニメを みる';}
  }
  // icon：絵（img）か 文字
  function revealFace(iconArt,title,note){
@@ -286,6 +289,7 @@ export function createCubeMap({cube,audio,particles,flash,reduced,getPlayer,toda
   if(typeof iconArt==='string')icon.textContent=iconArt;else icon.replaceChildren(iconArt);
   $('[data-reveal-title]').textContent=title;
   $('[data-reveal-note]').textContent=note;
+  pendingAnime=null;$('[data-reveal-skip]').textContent='タップで マップへ';
   ov.classList.remove('go');ov.hidden=false;void ov.offsetWidth;ov.classList.add('go');
   revealAt=performance.now();
   audio.whoosh();
@@ -295,6 +299,24 @@ export function createCubeMap({cube,audio,particles,flash,reduced,getPlayer,toda
  function closeReveal(){
   if(performance.now()-revealAt<1200)return;
   $('[data-cube-reveal]').hidden=true;particles.clear();
+  if(pendingAnime){const name=pendingAnime;pendingAnime=null;openAnime(name);return;}   // タップの 中で 再生する（iPad は タップなしでは 鳴らない）
+  checkCoop();
+ }
+
+ // ---- アニメ ----
+ // 再生中は BGM を とめる。とじたら もどす
+ let pendingAnime=null;
+ function openAnime(name){
+  const v=$('[data-anime-video]');
+  audio.suspend();
+  v.src=`./anime/${name}.mp4`;
+  $('[data-anime]').hidden=false;
+  v.play()?.catch(()=>{});   // 自動で はじまらない ときは 画面の ▶ で
+ }
+ function closeAnime(){
+  const v=$('[data-anime-video]');
+  v.pause();v.removeAttribute('src');v.load();
+  $('[data-anime]').hidden=true;audio.resume();
   checkCoop();
  }
 
@@ -351,7 +373,7 @@ export function createCubeMap({cube,audio,particles,flash,reduced,getPlayer,toda
  function scratchPoint(e){const cv=$('[data-scratch-cover]'),b=cv.getBoundingClientRect();return [(e.clientX-b.left)*cv.clientWidth/b.width,(e.clientY-b.top)*cv.clientHeight/b.height];}
 
  // ---- 2人そろった ときの 絵 ----
- const busy=()=>!$('[data-cube-reveal]').hidden||!$('[data-chicken-scratch]').hidden||!$('[data-coop-get]').hidden;
+ const busy=()=>!$('[data-cube-reveal]').hidden||!$('[data-chicken-scratch]').hidden||!$('[data-coop-get]').hidden||!$('[data-anime]').hidden;
  function showCoop(){
   $('[data-coop-art]').src=COOP_GET_ART;
   $('[data-coop-get]').hidden=false;
@@ -369,7 +391,7 @@ export function createCubeMap({cube,audio,particles,flash,reduced,getPlayer,toda
  function bind(){
   $('[data-map-nodes]').addEventListener('click',e=>{const b=e.target.closest('[data-node]');if(b)select(b.dataset.node);});
   $('[data-map-tabs]')?.addEventListener('click',e=>{const b=e.target.closest('[data-map-tab]');if(!b||b.dataset.mapTab===mapId)return;mapId=b.dataset.mapTab;selected=null;audio.tap();render();});
-  $('[data-map-detail]').addEventListener('click',e=>{if(e.target.closest('[data-coop-show]')){if(!busy())showCoop();return;}const b=e.target.closest('[data-open-gate]');if(b&&!b.disabled)open(b.dataset.openGate);});
+  $('[data-map-detail]').addEventListener('click',e=>{const a=e.target.closest('[data-anime-play]');if(a){openAnime(a.dataset.animePlay);return;}if(e.target.closest('[data-coop-show]')){if(!busy())showCoop();return;}const b=e.target.closest('[data-open-gate]');if(b&&!b.disabled)open(b.dataset.openGate);});
   $('[data-cube-reveal]').addEventListener('click',closeReveal);
   const cv=$('[data-scratch-cover]');
   cv.addEventListener('pointerdown',e=>{if(!sc)return;e.preventDefault();sc.down=true;sc.last=null;try{cv.setPointerCapture(e.pointerId);}catch{}scratchTo(...scratchPoint(e));});
@@ -378,6 +400,8 @@ export function createCubeMap({cube,audio,particles,flash,reduced,getPlayer,toda
   $('[data-scratch-all]').addEventListener('click',finishScratch);
   $('[data-scratch-close]').addEventListener('click',closeScratch);
   $('[data-coop-close]').addEventListener('click',closeCoop);
+  $('[data-anime-close]').addEventListener('click',closeAnime);
+  $('[data-anime-video]').addEventListener('play',()=>audio.suspend());
  }
  return {render,bind,checkCoop,reset(){selected=null;mapId=null;scrolledFor=null;},isRevealing:busy};
 }

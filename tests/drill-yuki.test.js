@@ -1,3 +1,4 @@
+import {statSync} from 'node:fs';
 // 2026-12-11 ちきんの決定：もみじの もりの 大ゴールの 先に「雪の道」（新しい マップでは なく 続き）
 //  - 20マス・1マス 30pt（合計 600pt）
 //  - 1マス目：去年の クリスマスの おもいで「配達しゅっぱつ！」（season-07）
@@ -15,7 +16,7 @@ import {episodeById} from '../src/manga/catalog.js';
 const DAY='2026-12-12';
 const YUKI=Array.from({length:20},(_,i)=>`yuki-${String(i+1).padStart(2,'0')}`);
 const PLAN={ // マス → 中身
- '01':'manga-50','02':'manga-51','03':'yuki-03-later','04':'chicken-yuki-04','05':'manga-52',
+ '01':'anime-1','02':'manga-51','03':'manga-50','04':'chicken-yuki-04','05':'manga-52',
  '06':'yuki-mac','07':'yuki-07-later','08':'chicken-yuki-08','09':'manga-53','10':'yuki-10-later',
  '11':'yuki-11-later','12':'chicken-yuki-12','13':'manga-54','14':'yuki-cream','15':'yuki-15-later',
  '16':'chicken-yuki-16','17':'manga-55','18':'yuki-18-later','19':'yuki-19-later','20':'chicken-yuki-20'};
@@ -39,7 +40,7 @@ test('雪の道：大ゴールの 先に 20マス・1マス 30pt（合計 600pt�
 
 test('雪の道の 中身は ちきんの 表の とおり', ()=>{
  for(const [k,reward] of Object.entries(PLAN)){assert.equal(nodeById(`yuki-${k}`).reward,reward,k);assert.ok(REWARDS[reward],reward);}
- assert.deepEqual(['01','02','05','09','13','17'].map(k=>REWARDS[PLAN[k]].manga[0]),['season-07','daily-37','daily-38','daily-39','daily-40','daily-41']);
+ assert.deepEqual(['03','02','05','09','13','17'].map(k=>REWARDS[PLAN[k]].manga[0]),['season-07','daily-37','daily-38','daily-39','daily-40','daily-41']);
  for(const ep of ['season-07','daily-37','daily-38','daily-39','daily-40','daily-41'])assert.ok(episodeById(ep),ep);
  assert.equal(episodeById('season-07').title,'配達しゅっぱつ！');
 });
@@ -63,8 +64,8 @@ test('券：雪の道の マック券・シュークリーム券は 奥の道と
  assert.notEqual(REWARDS['yuki-mac'],REWARDS['momiji-oku-mac']);
 });
 
-test('ゆきの みちの ❓：7マス。開ける前も 開けたあとも 子どもには ❓、親には「未定」。開けられるので 道は 止まらない', ()=>{
- assert.deepEqual(YUKI_LATER,['yuki-03','yuki-07','yuki-10','yuki-11','yuki-15','yuki-18','yuki-19']);
+test('ゆきの みちの ❓：6マス。開ける前も 開けたあとも 子どもには ❓、親には「未定」。開けられるので 道は 止まらない', ()=>{
+ assert.deepEqual(YUKI_LATER,['yuki-07','yuki-10','yuki-11','yuki-15','yuki-18','yuki-19']);
  for(const n of YUKI_LATER){
   const id=`${n}-later`,r=REWARDS[id];
   assert.ok(r.secret);assert.deepEqual(r.effects,[]);assert.ok(!r.manga&&!r.chickenPoints&&!r.house);
@@ -78,7 +79,7 @@ test('ゆきの みちの ❓：7マス。開ける前も 開けたあとも 子
  p=openPath(p,YUKI);
  const s=season(p);
  assert.equal(Object.keys(s.gates).filter(k=>k.startsWith('yuki-')).length,20);
- assert.deepEqual(s.rewards['yuki-03-later'],{on:DAY,house:false});
+ assert.deepEqual(s.rewards['yuki-07-later'],{on:DAY,house:false});
  assert.deepEqual(s.rewards['chicken-yuki-20'],{on:DAY,house:false,chickenPoints:40});
  assert.deepEqual(s.rewards['yuki-mac'],{on:DAY,house:false});
  // マンガ：おもいでが 本だなに。日常本は 連載の じゅんで 5話 ふえる
@@ -111,7 +112,7 @@ test('雪の道の 日常本も 連載の じゅん（とばした 話が あれ
  // ほしぞらの マップの 日常本を ひらいていない子は、雪の道の マンガでも 若い話から ふえる（MANGA_ORDER_FROM のあと）
  let p=openPath(rich(1500),BEFORE_GOAL);
  const before=[...mangaOf(p,DAY)].filter(e=>e.startsWith('daily-')).length;
- p=openPath(p,YUKI.slice(0,2));
+ p=openPath(p,YUKI.slice(0,3));
  const plan=mangaPlan(p,DAY);
  assert.equal([...plan.set].filter(e=>e.startsWith('daily-')).length,before+1);
  assert.ok(!plan.set.has('daily-37'),'37話より 前に よめない 話が ある');
@@ -124,4 +125,12 @@ test('マップ：もみじの 高さは 300%（雪の道の ぶん）。雪の 
  assert.match(css,/\.dq-map-space\.is-momiji \.dq-map-stars\{bottom:auto;height:300%\}/);
  assert.match(css,/\.dq-map-space\.is-momiji \.dq-map-nodes::before\{/);
  assert.ok(!/#000\b|#000000|black/i.test(css.slice(css.indexOf('雪の道'),css.indexOf('雪の道')+600)),'黒は つかわない');
+});
+
+test('1マス目は アニメ「さいごのプリン」（動画ファイルが あり、開けた 記録は のこる）',()=>{
+ const r=REWARDS[nodeById('yuki-01').reward];
+ assert.equal(r.anime,'saigo-no-purin-cel');
+ assert.ok(statSync(new URL(`../public/anime/${r.anime}.mp4`,import.meta.url)).size>1e6);
+ const p=sanitizeCubePlayer({seasons:{'2026-10':{gates:{'yuki-01':{on:'2026-12-26',cost:30}},rewards:{'anime-1':{on:'2026-12-26'}}}}});
+ assert.ok(season(p).gates['yuki-01']);assert.ok(season(p).rewards['anime-1']);
 });

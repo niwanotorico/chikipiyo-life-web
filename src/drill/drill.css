@@ -675,6 +675,9 @@ body[data-mode="review"] .dq-chip.is-combo,body[data-mode="review"] .dq-chip.is-
 /* チキポスクラッチ・2人そろった ときの 絵（11/8）。黒は つかわない */
 .dq-scratch,.dq-coop-get{position:fixed;inset:0;z-index:26;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px 16px;text-align:center;background:linear-gradient(180deg,#fff3cf,#ffd98a)}
 .dq-scratch[hidden],.dq-coop-get[hidden]{display:none}
+.dq-anime{position:fixed;inset:0;z-index:27;display:grid;place-content:center;justify-items:center;gap:16px;padding:16px;background:#5a3b28}
+.dq-anime[hidden]{display:none}
+.dq-anime-video{width:min(96vw,960px);max-height:76vh;border-radius:16px;background:#5a3b28}
 .dq-scratch-title{margin:0;padding:8px 22px;border-radius:999px;background:#fff;color:#8a5a3c;font-family:var(--pop);font-size:clamp(22px,5vw,32px);box-shadow:0 5px 0 #f2b23e}
 .dq-scratch-card{position:relative;width:min(78vw,420px);height:min(40vw,210px);display:grid;place-items:center;border:4px solid #8a5a3c;border-radius:20px;background:#fffdf6;overflow:hidden}
 .dq-scratch-amount{margin:0;color:#d8604f;font-family:var(--pop);font-size:clamp(44px,13vw,84px);line-height:1}
