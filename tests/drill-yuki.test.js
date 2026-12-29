@@ -17,8 +17,8 @@ const DAY='2026-12-12';
 const YUKI=Array.from({length:20},(_,i)=>`yuki-${String(i+1).padStart(2,'0')}`);
 const PLAN={ // マス → 中身
  '01':'anime-1','02':'manga-51','03':'manga-50','04':'chicken-yuki-04','05':'manga-52',
- '06':'yuki-mac','07':'yuki-07-later','08':'chicken-yuki-08','09':'manga-53','10':'yuki-10-later',
- '11':'yuki-11-later','12':'chicken-yuki-12','13':'manga-54','14':'yuki-cream','15':'yuki-15-later',
+ '06':'yuki-mac','07':'anime-2','08':'chicken-yuki-08','09':'manga-53','10':'anime-3',
+ '11':'anime-4','12':'chicken-yuki-12','13':'manga-54','14':'yuki-cream','15':'yuki-15-later',
  '16':'chicken-yuki-16','17':'manga-55','18':'yuki-18-later','19':'yuki-19-later','20':'chicken-yuki-20'};
 const BEFORE_GOAL=['momiji-01','momiji-02','momiji-morisaku','momiji-usako','momiji-03','momiji-04','momiji-05','momiji-34','momiji-35','momiji-secret','momiji-37','momiji-song','momiji-36','momiji-st2','momiji-st1','momiji-41','momiji-40',
  ...Array.from({length:14},(_,i)=>`momiji-oku-${String(i+1).padStart(2,'0')}`),'momiji-goal'];
@@ -64,8 +64,8 @@ test('券：雪の道の マック券・シュークリーム券は 奥の道と
  assert.notEqual(REWARDS['yuki-mac'],REWARDS['momiji-oku-mac']);
 });
 
-test('ゆきの みちの ❓：6マス。開ける前も 開けたあとも 子どもには ❓、親には「未定」。開けられるので 道は 止まらない', ()=>{
- assert.deepEqual(YUKI_LATER,['yuki-07','yuki-10','yuki-11','yuki-15','yuki-18','yuki-19']);
+test('ゆきの みちの ❓：3マス。開ける前も 開けたあとも 子どもには ❓、親には「未定」。開けられるので 道は 止まらない', ()=>{
+ assert.deepEqual(YUKI_LATER,['yuki-15','yuki-18','yuki-19']);
  for(const n of YUKI_LATER){
   const id=`${n}-later`,r=REWARDS[id];
   assert.ok(r.secret);assert.deepEqual(r.effects,[]);assert.ok(!r.manga&&!r.chickenPoints&&!r.house);
@@ -79,7 +79,7 @@ test('ゆきの みちの ❓：6マス。開ける前も 開けたあとも 子
  p=openPath(p,YUKI);
  const s=season(p);
  assert.equal(Object.keys(s.gates).filter(k=>k.startsWith('yuki-')).length,20);
- assert.deepEqual(s.rewards['yuki-07-later'],{on:DAY,house:false});
+ assert.deepEqual(s.rewards['yuki-15-later'],{on:DAY,house:false});
  assert.deepEqual(s.rewards['chicken-yuki-20'],{on:DAY,house:false,chickenPoints:40});
  assert.deepEqual(s.rewards['yuki-mac'],{on:DAY,house:false});
  // マンガ：おもいでが 本だなに。日常本は 連載の じゅんで 5話 ふえる
@@ -133,4 +133,13 @@ test('1マス目は アニメ「さいごのプリン」（動画ファイルが
  assert.ok(statSync(new URL(`../public/anime/${r.anime}.mp4`,import.meta.url)).size>1e6);
  const p=sanitizeCubePlayer({seasons:{'2026-10':{gates:{'yuki-01':{on:'2026-12-26',cost:30}},rewards:{'anime-1':{on:'2026-12-26'}}}}});
  assert.ok(season(p).gates['yuki-01']);assert.ok(season(p).rewards['anime-1']);
+});
+
+test('7・10・11マス目も アニメ（動画ファイルが あり、開けた 記録は のこる）',()=>{
+ for(const [node,id,file] of [['yuki-07','anime-2','ikura-soudatsusen'],['yuki-10','anime-3','quest3-suikomareta'],['yuki-11','anime-4','nenmatsu-osouji']]){
+  assert.equal(nodeById(node).reward,id);assert.equal(REWARDS[id].anime,file);
+  assert.ok(statSync(new URL(`../public/anime/${file}.mp4`,import.meta.url)).size>1e6);
+  const p=sanitizeCubePlayer({seasons:{'2026-10':{gates:{[node]:{on:'2026-12-29',cost:30}},rewards:{[id]:{on:'2026-12-29'}}}}});
+  assert.ok(season(p).gates[node]);assert.ok(season(p).rewards[id]);
+ }
 });

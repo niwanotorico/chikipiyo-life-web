@@ -27,7 +27,7 @@ export const CHICKEN_POINTS={'momiji-oku-02':5,'momiji-oku-05':5,'momiji-oku-09'
  'yuki-04':10,'yuki-08':10,'yuki-12':10,'yuki-16':15,'yuki-20':40};
 // 雪の道（12月）で 中身を あとで きめる マス（2026-12-11 ちきんの決定）。30pt で 開けられて 道は すすむ。
 // 開けた 記録には ごほうびID だけ 入る。中身が きまったら、その ごほうびIDの REWARDS を 書きかえる（記録は かきかえない）
-export const YUKI_LATER=['yuki-07','yuki-10','yuki-11','yuki-15','yuki-18','yuki-19'];
+export const YUKI_LATER=['yuki-15','yuki-18','yuki-19'];
 export const REWARDS={
  // うさこ：11月の「もみじの もり」の マス
  usako:{icon:'🐰',name:'うさこ',note:'もんだいに うさこが でてくる',effects:['usako']},   // 3DPハウス来訪は GLB ができたら house:true を足す
@@ -112,6 +112,9 @@ export const REWARDS={
  'manga-55':{icon:'📚',name:'マンガ「さむいひ」',note:'3DPハウスの 本だなで よめるよ',manga:['daily-41'],effects:[]},
  // アニメの ごほうび（anime＝public/anime/ の ファイル名）。ドリルの 中で 何回でも みられる
  'anime-1':{icon:'🎬',name:'アニメ「さいごのプリン」',note:'アニメが みられるよ',anime:'saigo-no-purin-cel',effects:[]},
+ 'anime-2':{icon:'🎬',name:'アニメ「いくら争奪戦」',note:'アニメが みられるよ',anime:'ikura-soudatsusen',effects:[]},
+ 'anime-3':{icon:'🎬',name:'アニメ「クエスト3にすいこまれた！」',note:'アニメが みられるよ',anime:'quest3-suikomareta',effects:[]},
+ 'anime-4':{icon:'🎬',name:'アニメ「年末大掃除」',note:'アニメが みられるよ',anime:'nenmatsu-osouji',effects:[]},
  // 雪の道の 券（奥の道の 券とは べつに もう1まいずつ。記録は ごほうびIDごと なので IDを わける）
  'yuki-mac':{icon:'🍔',name:'マクドナルド ランチ券',note:'マクドナルドで ランチが たべられるよ',effects:[]},
  'yuki-cream':{icon:'🧁',name:'シュークリーム券',note:'シュークリームが たべられるよ',effects:[]},
@@ -206,7 +209,8 @@ const MOMIJI_OLD=175/300;   // 今までの マスが つかう 高さの わり
 const momijiOld=n=>({...n,y:Math.round((100*(1-MOMIJI_OLD)+n.y*MOMIJI_OLD)*100)/100});
 // 雪の道：大ゴールの 上から ジグザグに 20マス（いちばん おくが yuki-20）
 // 12/26：1マス目を アニメ「さいごのプリン」に（ちきんの決定）。1マス目に あった「配達しゅっぱつ！」は 3マス目（❓だった）へ
-const YUKI_REWARD={1:'anime-1',3:'manga-50',2:'manga-51',5:'manga-52',9:'manga-53',13:'manga-54',17:'manga-55',6:'yuki-mac',14:'yuki-cream'};
+// 12/29：❓だった 7・10・11マス目に アニメ 3本（ちきんの決定）
+const YUKI_REWARD={1:'anime-1',3:'manga-50',2:'manga-51',5:'manga-52',9:'manga-53',13:'manga-54',17:'manga-55',6:'yuki-mac',7:'anime-2',10:'anime-3',11:'anime-4',14:'yuki-cream'};
 const yukiNodes=Array.from({length:20},(_,i)=>{
  const no=i+1,id=`yuki-${String(no).padStart(2,'0')}`;
  const reward=CHICKEN_POINTS[id]?`chicken-${id}`:YUKI_LATER.includes(id)?`${id}-later`:YUKI_REWARD[no];
