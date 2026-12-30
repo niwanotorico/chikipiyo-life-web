@@ -49,8 +49,8 @@ test('本だな：本はシリーズごとに1冊（マイクラ本・まった�
 // クリスマス編（season-02〜06）は 2026-11-24 に catalog に 入ったので、いまは なし
 const PENDING_EPS=new Set();
 // catalog と 画像は あるが、どの ごほうびで 読めるかが まだ きまっていない 話（ちきん 確認待ち）。ごほうびに 入れたら ここから 消す
-//   season-08「おとしだま」（2026-12-03 追加。1月まで とっておく）。season-07 は 12/11 に 雪の道へ
-const UNASSIGNED_EPS=new Set(['season-08']);
+//   season-08「おとしだま」は 12/30 に AUTO_MANGA（1/1 から）へ。season-07 は 12/11 に 雪の道へ
+const UNASSIGNED_EPS=new Set();
 test('ごほうび：マンガの話は どれか1つの ごほうび（ゲート・自動解放・毎日の ごほうび）にだけ入る。話IDは catalog にある', ()=>{
  const seen=new Map();let pending=0;
  for(const [id,r] of [...Object.entries(REWARDS),...AUTO_MANGA.map(a=>[a.id,a]),...DAILY_GIFTS.map(g=>[g.id,g])])for(const ep of r.manga??[]){
@@ -64,14 +64,14 @@ test('ごほうび：マンガの話は どれか1つの ごほうび（ゲー�
  for(const [id,r] of Object.entries(REWARDS))if(r.manga){assert.deepEqual(r.effects,[],id);assert.ok(!r.house,id);assert.ok(!r.secret,id);}
 });
 
-test('ごほうび未定の 話（season-08）：画像は あるが、だれの 本だなにも まだ 出ない',()=>{
- for(const ep of UNASSIGNED_EPS){
-  assert.equal(episodePages(ep,'/').length,1,ep);
-  assert.ok(existsSync(new URL(`../public/${MANGA_PAGES[ep][0].src}`,import.meta.url)),ep);
- }
- // マンガの ごほうびを ぜんぶ 開けた 子でも 読めない（ごほうびが きまるまで）
- const all=new Set(Object.values(REWARDS).flatMap(r=>r.manga??[]));
- assert.deepEqual(readableEpisodes('season',all).map(e=>e.id).filter(id=>UNASSIGNED_EPS.has(id)),[]);
+test('おとしだま（season-08）：2027/1/1 から、記録が まっさらな 子でも 2人の 本だなに 出る。12/31 までは 出ない',()=>{
+ assert.equal(episodePages('season-08','/').length,1);
+ assert.ok(existsSync(new URL(`../public/${MANGA_PAGES['season-08'][0].src}`,import.meta.url)));
+ const p=emptyCubePlayer();
+ assert.ok(!mangaOf(p,'2026-12-31').has('season-08'));
+ assert.ok(!mangaOf(p,undefined).has('season-08'));
+ for(const day of ['2027-01-01','2027-03-01'])assert.deepEqual([...mangaOf(p,day)],['season-08'],day);
+ assert.equal(season(p).earned.length,0);   // pt や 記録は ふえない
 });
 
 test('マップ：マンガは もとの空き枠と、大きいゲートの手前の 小さいマス（1話ずつ）。道の合計 pt は もとのまま', ()=>{
@@ -123,7 +123,7 @@ test('ゲートを開ける前のデータ（マンガなし）は、そのま�
 });
 
 test('ハロウィン：トラマナちゃんとは べつ。マンガ3（slot-b）の となりの ふつうの マス（20pt）で 季節の本に ふえる', ()=>{
- assert.deepEqual(AUTO_MANGA,[]);
+ assert.deepEqual(AUTO_MANGA.map(a=>a.id),['auto-otoshidama']);
  const n=nodeById('slot-e');
  assert.deepEqual([n.cost,n.requires,REWARDS[n.reward].manga],[20,['slot-b'],['season-01']]);
  let p=emptyCubePlayer();

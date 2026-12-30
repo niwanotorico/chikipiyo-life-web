@@ -57,7 +57,7 @@ test('話数の 帳尻：日常本・マイクラ本は マスの 話の 合計 
  for(const r of [...Object.values(REWARDS),...AUTO_MANGA,...DAILY_GIFTS])for(const e of r.manga??[]){const s=e.replace(/-\d+$/,'');count[s]=(count[s]??0)+1;}
  const total=id=>SERIES.find(s=>s.id===id).episodes.length;
  assert.equal(count.daily,total('daily'));assert.equal(count.mc,total('mc'));
- assert.equal(count.season,7);   // おとしだま（season-08）は 1月まで とっておく
+ assert.equal(count.season,8);   // おとしだま（season-08）は 1/1 から（AUTO_MANGA）
  assert.deepEqual(REWARDS['manga-44'].manga,['daily-35','daily-36'],'oku-03 が 日常本 2話');
  assert.deepEqual([45,46,47,48,49].map(n=>REWARDS[`manga-${n}`].manga[0]),['season-02','season-03','season-04','season-05','season-06']);
 });
