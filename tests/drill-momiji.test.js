@@ -121,11 +121,11 @@ const OKU_CHICKEN=[2,5,9,13,14].map(n=>`momiji-oku-${String(n).padStart(2,'0')}`
 const OKU_ALL=Array.from({length:14},(_,i)=>`momiji-oku-${String(i+1).padStart(2,'0')}`);
 const toOku=()=>openPath(rich(2000),[...BEFORE_OKU,'momiji-oku-01']);
 
-test('チキンポイント：マスごとの 金額は きまっている（合計 75pt）', ()=>{
- const want={'02':5,'05':5,'09':40,'13':10,'14':15};
+test('チキンポイント：マスごとの 金額は きまっている（合計 100pt）', ()=>{
+ const want={'02':15,'05':15,'09':40,'13':15,'14':15};
  let sum=0;
  for(const id of OKU_CHICKEN){const r=REWARDS[nodeById(id).reward];assert.equal(r.chickenPoints,want[id.slice(-2)],id);sum+=r.chickenPoints;}
- assert.equal(sum,75);
+ assert.equal(sum,100);
  assert.equal(new Set(OKU_CHICKEN.map(id=>nodeById(id).reward)).size,5,'記録が 上書きされないよう ごほうびIDは マスごと');
 });
 
@@ -137,11 +137,11 @@ test('チキンポイント：開けると 金額と 開けた日が のこる�
  const r=openGate(p,'momiji-oku-02','2026-11-08');
  assert.equal(r.ok,true);assert.equal(r.reward,'chicken-momiji-oku-02');
  assert.equal(cubeBalance(season(r.player)),bal-20);
- assert.deepEqual(season(r.player).rewards['chicken-momiji-oku-02'],{on:'2026-11-08',house:false,chickenPoints:5});
+ assert.deepEqual(season(r.player).rewards['chicken-momiji-oku-02'],{on:'2026-11-08',house:false,chickenPoints:15});
  p=openPath(r.player,['momiji-oku-03','momiji-oku-04','momiji-oku-05','momiji-oku-06','momiji-oku-07','momiji-oku-08','momiji-oku-09'],'2026-11-09');
  const q=sanitizeCubePlayer(JSON.parse(JSON.stringify(p)));
- assert.equal(season(q).rewards['chicken-momiji-oku-02'].chickenPoints,5);
- assert.equal(season(q).rewards['chicken-momiji-oku-05'].chickenPoints,5);
+ assert.equal(season(q).rewards['chicken-momiji-oku-02'].chickenPoints,15);
+ assert.equal(season(q).rewards['chicken-momiji-oku-05'].chickenPoints,15);
  assert.equal(season(q).rewards['chicken-momiji-oku-09'].chickenPoints,40);
  assert.equal(season(q).rewards['chicken-momiji-oku-09'].on,'2026-11-09');
 });
@@ -149,7 +149,7 @@ test('チキンポイント：開けると 金額と 開けた日が のこる�
 test('チキンポイント：2台を 合わせても 金額と 日付が のこる', ()=>{
  const p=openGate(toOku(),'momiji-oku-02','2026-11-08').player;
  const same=mergeCubePlayer(p,JSON.parse(JSON.stringify(p)));
- assert.deepEqual(season(same).rewards['chicken-momiji-oku-02'],{on:'2026-11-08',house:false,chickenPoints:5});
+ assert.deepEqual(season(same).rewards['chicken-momiji-oku-02'],{on:'2026-11-08',house:false,chickenPoints:15});
  assert.equal(cubeBalance(season(same)),cubeBalance(season(p)));
 });
 
@@ -160,7 +160,7 @@ test('チキンポイント：古いページが 記録を 消しても ゲー�
  const stale=JSON.parse(JSON.stringify(q));
  for(const k of Object.keys(season(stale).rewards))if(k.startsWith('chicken-'))delete season(stale).rewards[k];
  const m=mergeCubePlayer(stale,stale);
- assert.deepEqual(season(m).rewards['chicken-momiji-oku-05'],{on:'2026-11-08',house:false,chickenPoints:5});
+ assert.deepEqual(season(m).rewards['chicken-momiji-oku-05'],{on:'2026-11-08',house:false,chickenPoints:15});
  assert.equal(sameCube(stale,m),false,'サーバーに 書きもどされる');
 });
 

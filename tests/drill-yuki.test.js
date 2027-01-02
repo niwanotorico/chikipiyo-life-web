@@ -45,15 +45,16 @@ test('雪の道の 中身は ちきんの 表の とおり', ()=>{
  assert.equal(episodeById('season-07').title,'配達しゅっぱつ！');
 });
 
-test('スクラッチ：yuki-04＝10・08＝10・12＝10・16＝15・20＝40（5pt は なし）。奥の道の スクラッチは そのまま', ()=>{
- assert.deepEqual(Object.fromEntries(Object.entries(CHICKEN_POINTS).filter(([k])=>k.startsWith('yuki-'))),{'yuki-04':10,'yuki-08':10,'yuki-12':10,'yuki-16':15,'yuki-20':40});
- assert.ok(!Object.entries(CHICKEN_POINTS).some(([k,v])=>k.startsWith('yuki-')&&v===5));
+test('スクラッチ：いちばん 小さいのは 15pt。ぜんぶで 200pt', ()=>{
+ assert.deepEqual(Object.fromEntries(Object.entries(CHICKEN_POINTS).filter(([k])=>k.startsWith('yuki-'))),{'yuki-04':15,'yuki-08':15,'yuki-12':15,'yuki-16':15,'yuki-20':40});
+ assert.equal(Math.min(...Object.values(CHICKEN_POINTS)),15);
+ assert.equal(Object.values(CHICKEN_POINTS).reduce((a,v)=>a+v,0),200);
  for(const k of ['04','08','12','16','20']){
   const r=REWARDS[`chicken-yuki-${k}`];assert.equal(r.chickenPoints,CHICKEN_POINTS[`yuki-${k}`]);assert.equal(r.icon,'🪙');
   // 通帳の 取り込み（creative-chicken-points の piyo-rewards.mjs）は chicken-<ノードID> で ノードIDが この形なら 読む
   assert.match(`yuki-${k}`,/^[a-z0-9-]{1,60}$/);
  }
- assert.deepEqual(Object.fromEntries(Object.entries(CHICKEN_POINTS).filter(([k])=>k.startsWith('momiji-'))),{'momiji-oku-02':5,'momiji-oku-05':5,'momiji-oku-09':40,'momiji-oku-13':10,'momiji-oku-14':15});
+ assert.deepEqual(Object.fromEntries(Object.entries(CHICKEN_POINTS).filter(([k])=>k.startsWith('momiji-'))),{'momiji-oku-02':15,'momiji-oku-05':15,'momiji-oku-09':40,'momiji-oku-13':15,'momiji-oku-14':15});
 });
 
 test('券：雪の道の マック券・シュークリーム券は 奥の道とは べつの 記録。開けた子にも 中身が 見え、親モードにも のる', ()=>{
@@ -142,4 +143,17 @@ test('7・10・11マス目も アニメ（動画ファイルが あり、開け�
   const p=sanitizeCubePlayer({seasons:{'2026-10':{gates:{[node]:{on:'2026-12-29',cost:30}},rewards:{[id]:{on:'2026-12-29'}}}}});
   assert.ok(season(p).gates[node]);assert.ok(season(p).rewards[id]);
  }
+});
+
+test('金額を 上げる 前に 開けた マス：記録の 金額は そのまま（読みなおし・2台を 合わせても 消えない）', ()=>{
+ const old=emptyCubePlayer(),s=season(old);
+ s.gates['momiji-oku-02']={on:'2026-12-20',cost:20};
+ s.rewards['chicken-momiji-oku-02']={on:'2026-12-20',house:false,chickenPoints:5};
+ const read=sanitizeCubePlayer(JSON.parse(JSON.stringify(old)));
+ assert.deepEqual(season(read).rewards['chicken-momiji-oku-02'],{on:'2026-12-20',house:false,chickenPoints:5});
+ for(const m of [mergeCubePlayer(old,old),mergeCubePlayer(old,emptyCubePlayer()),mergeCubePlayer(emptyCubePlayer(),old)])
+  assert.deepEqual(season(m).rewards['chicken-momiji-oku-02'],{on:'2026-12-20',house:false,chickenPoints:5});
+ // 前の 金額でも いまの 金額でもない 数は 入れない
+ s.rewards['chicken-momiji-oku-02'].chickenPoints=999;
+ assert.equal(season(sanitizeCubePlayer(old)).rewards['chicken-momiji-oku-02'].chickenPoints,undefined);
 });

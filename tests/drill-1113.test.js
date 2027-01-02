@@ -21,8 +21,8 @@ test('奥の道：中身と コストは ちきんの 表の とおり。大ゴ�
  assert.equal(MOMIJI.nodes.filter(n=>!n.id.startsWith('momiji-oku-')&&!n.id.startsWith('yuki-')).reduce((a,n)=>a+n.cost,0),490);
 });
 
-test('スクラッチ：oku-02＝5・05＝5・09＝40・13＝10・14＝15。ほかの マスの チキン分は なくなった', ()=>{
- assert.deepEqual(Object.fromEntries(Object.entries(CHICKEN_POINTS).filter(([k])=>k.startsWith('momiji-'))),{'momiji-oku-02':5,'momiji-oku-05':5,'momiji-oku-09':40,'momiji-oku-13':10,'momiji-oku-14':15});
+test('スクラッチ：oku-02＝15・05＝15・09＝40・13＝15・14＝15。ほかの マスの チキン分は なくなった', ()=>{
+ assert.deepEqual(Object.fromEntries(Object.entries(CHICKEN_POINTS).filter(([k])=>k.startsWith('momiji-'))),{'momiji-oku-02':15,'momiji-oku-05':15,'momiji-oku-09':40,'momiji-oku-13':15,'momiji-oku-14':15});
  for(const k of ['04','06','07','08','10','11','12'])assert.equal(REWARDS[`chicken-momiji-oku-${k}`],undefined,k);
  assert.equal(REWARDS['manga-43'],undefined,'oku-02 の マンガは なくした');
 });

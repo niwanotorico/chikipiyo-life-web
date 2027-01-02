@@ -22,9 +22,14 @@ export const UPDATE_FROM='2026-10-07';
 // チキンポイント（11/8〜）：もみじの 足す道の マス。金額は マスごとに きまっている（2人 おなじ）。開けるまで 見せない（スクラッチで 出す）。
 // rewards の 記録は ごほうびID ごとに 1つなので、IDは マスごとに わける（chicken-<ノードID>）。通帳の 取り込みは この記録を 読む
 // 11/13 ちきんの決定で 奥の道を 最終形に：スクラッチは oku-02・05・09・13・14 の 5マス（まだ だれも 開けていない ときに かえた）
-export const CHICKEN_POINTS={'momiji-oku-02':5,'momiji-oku-05':5,'momiji-oku-09':40,'momiji-oku-13':10,'momiji-oku-14':15,
- // 12/11 ちきんの決定：雪の道の スクラッチ（5pt は なし。40pt は いちばん おく）
- 'yuki-04':10,'yuki-08':10,'yuki-12':10,'yuki-16':15,'yuki-20':40};
+// 2027-01-02 ちきんの決定：いちばん 小さい スクラッチを 15pt に（5pt に 不満が 出た）。ぜんぶ 開けると 1人 200pt
+export const CHICKEN_POINTS={'momiji-oku-02':15,'momiji-oku-05':15,'momiji-oku-09':40,'momiji-oku-13':15,'momiji-oku-14':15,
+ // 雪の道の スクラッチ（40pt は いちばん おく）
+ 'yuki-04':15,'yuki-08':15,'yuki-12':15,'yuki-16':15,'yuki-20':40};
+// 1/2 より前の 金額。もう 開けた マスの 記録は この 金額の まま のこす（通帳に 入った 分と 合わせる。消さない・書きかえない）
+export const CHICKEN_POINTS_BEFORE={'momiji-oku-02':5,'momiji-oku-05':5,'momiji-oku-13':10,'yuki-04':10,'yuki-08':10,'yuki-12':10};
+// その ごほうびの 記録として 正しい 金額なら かえす（いまの 金額 か、前の 金額）
+const recordedPoints=(rewardId,pt)=>{const now=REWARDS[rewardId]?.chickenPoints;return now&&(pt===now||pt===CHICKEN_POINTS_BEFORE[rewardId.replace(/^chicken-/,'')])?pt:undefined;};
 // 雪の道（12月）で 中身を あとで きめる マス（2026-12-11 ちきんの決定）。30pt で 開けられて 道は すすむ。
 // 開けた 記録には ごほうびID だけ 入る。中身が きまったら、その ごほうびIDの REWARDS を 書きかえる（記録は かきかえない）
 export const YUKI_LATER=['yuki-15','yuki-18','yuki-19'];
@@ -318,7 +323,7 @@ export function sanitizeSeason(raw){
  }
  s.earned=s.earned.slice(-EARNED_LIMIT);
  for(const [id,g] of Object.entries(obj(r.gates)))if(NODE[id]&&!isStartId(id))s.gates[id]={on:day(obj(g).on),cost:nat(obj(g).cost,100000)};
- for(const [id,v] of Object.entries(obj(r.rewards)))if(REWARDS[id])s.rewards[id]={on:day(obj(v).on),house:obj(v).house===true&&!!REWARDS[id].house,...(REWARDS[id].chickenPoints&&obj(v).chickenPoints===REWARDS[id].chickenPoints?{chickenPoints:REWARDS[id].chickenPoints}:{})};   // 来訪のないごほうびにはフラグを残さない
+ for(const [id,v] of Object.entries(obj(r.rewards)))if(REWARDS[id])s.rewards[id]={on:day(obj(v).on),house:obj(v).house===true&&!!REWARDS[id].house,...(recordedPoints(id,obj(v).chickenPoints)?{chickenPoints:obj(v).chickenPoints}:{})};   // 来訪のないごほうびにはフラグを残さない
  s.position=NODE[r.position]&&(r.position===MAP.start||s.gates[r.position])?r.position:MAP.start;
  return s;
 }
@@ -535,7 +540,7 @@ export function mergeCubePlayer(a,b){
   const rewards={...y.rewards};
   for(const [k,r] of Object.entries(x.rewards))rewards[k]=rewards[k]?{on:[r.on,rewards[k].on].filter(Boolean).sort()[0]??null,house:r.house&&rewards[k].house}:r;
   // チキンポイントの 記録は 通帳の 取り込みが 読む。チキンポイントを 知らない 古いページ（キャッシュ）が 消しても、ゲートから 取りもどす
-  for(const [k,g] of Object.entries(gates)){const rid=NODE[k]?.reward,pt=REWARDS[rid]?.chickenPoints;if(pt)rewards[rid]={on:rewards[rid]?.on??g.on,house:false,chickenPoints:pt};}
+  for(const [k,g] of Object.entries(gates)){const rid=NODE[k]?.reward,pt=REWARDS[rid]?.chickenPoints;if(pt){const had=[x,y].map(z=>recordedPoints(rid,z.rewards[rid]?.chickenPoints)).filter(Boolean);rewards[rid]={on:rewards[rid]?.on??g.on,house:false,chickenPoints:had.length?Math.max(...had):pt};}}
   const newer=A.updatedAt>=B.updatedAt?x:y;
   out.seasons[id]=sanitizeSeason({earned,gates,rewards,position:newer.position});
  }
