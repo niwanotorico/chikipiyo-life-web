@@ -155,7 +155,44 @@ const WORD=[
  [/^(\d+)gの かごに (?:(\d+)kg )?(\d+)gの/,(box,k,g)=>[Number(box)+Number(k??0)*1000+Number(g),`かごの 重さも 入れて たし算`]],
  [/^(?:(\d+)kg )?(\d+)gと (?:(\d+)kg )?(\d+)gを 合わせると 何g/,(a,x,b,y)=>[Number(a??0)*1000+Number(x)+Number(b??0)*1000+Number(y),`gに そろえて たし算`]],
  [/が (?:(\d+)kg )?(\d+)g あります。(?:(\d+)kg )?(\d+)g つかうと/,(a,x,b,y)=>[Number(a??0)*1000+Number(x)-Number(b??0)*1000-Number(y),`gに そろえて ひき算：${Number(a??0)*1000+Number(x)}−${Number(b??0)*1000+Number(y)}`]],
+ // 1月：お金・長さ・何倍・□の 場面
+ [/^(\d+)円 持って います。(\d+)円の/,(a,b)=>[Number(a)-Number(b),`のこりは ひき算：${a}−${b}`]],
+ [/^きのう (\d+)m、きょう (\d+)m 走りました/,(a,b)=>[Number(a)+Number(b),`合わせるので たし算：${a}＋${b}`]],
+ [/^(\d+)mは (\d+)km 何m/,(n,k)=>[Number(n)-Number(k)*1000,`${k}km＝${Number(k)*1000}m。のこりは ${n}−${Number(k)*1000}`]],
+ [/^たこを (\d+)cmの 高さまで あげました。その (\d+)倍/,(a,k)=>[Number(a)*Number(k),`${k}倍は かけ算：${a}×${k}`]],
+ [/^クッキーが (\d+)まい ありました。何まいか たべたら、のこりが (\d+)まい/,(a,c)=>[Number(a)-Number(c),`${a}−□＝${c} だから □＝${a}−${c}`]],
+ [/^ドーナツを 同じ 数ずつ (\d+)はこに 入れると、ぜんぶで (\d+)こ/,(n,t)=>[Number(t)/Number(n),`□×${n}＝${t} だから □＝${t}÷${n}`]],
+ [/^ひもを (\d+)cm つかったら、のこりが (\d+)cm/,(u,r)=>[Number(u)+Number(r),`□−${u}＝${r} だから □＝${r}＋${u}`]],
 ];
+// 1月の 分数・□の 式：式の 数から 計算しなおして、答えと 合う ときだけ 返す
+function janWhy(q,t,ans){
+ const fr=x=>x&&typeof x==='object'&&Array.isArray(x.frac)?x.frac:null;
+ const ok=(value,why)=>same(value,ans)?`${why} → ${ans}`:null;
+ const fracs=t.map(fr).filter(Boolean);
+ switch(q.form){
+  case 'box':{
+   const [a,op,b,,c]=t,x=Number(a),y=Number(b),z=Number(c);
+   if(a?.box)return op==='−'?ok(z+y,`□＝${c}＋${b}`):op==='×'?ok(z/y,`□＝${c}÷${b}`):null;
+   if(b?.box)return op==='+'?ok(z-x,`□＝${c}−${a}`):op==='−'?ok(x-z,`□＝${a}−${c}`):op==='×'?ok(z/x,`□＝${c}÷${a}`):null;
+   return null;
+  }
+  case 'fracPart':{
+   const m=/^1(?:m|L)を (\d+)等分した (\d+)こ分は$/.exec(t[0]);if(!m)return null;
+   const [,d,n]=m;return ok(fracs[0][0]==null?n:d,`分母は 分けた 数の ${d}、分子は こ数の ${n}`);
+  }
+  case 'fracCount':{const [n,d]=fracs[0];return ok(n,`${d}分の${n}は、${d}分の1が ${n}こ分`);}
+  case 'fracCount1':{const d=fracs[0][1];return ok(d,`${d}分の1が ${d}こで ${d}分の${d}＝1`);}
+  case 'fracToDec':{const [k,d]=fracs[0];return d===10?ok(fromTenths(k),`10分の1＝0.1。0.1が ${k}こ分`):null;}
+  case 'decToFrac':{const k=toTenths(t[0]);return ok(k,`0.1＝10分の1。${t[0]}は 10分の1が ${k}こ分`);}
+  case 'oneMinus':{const [a,d]=fracs[0];return ok(d-a,`1を ${d}分の${d}に 直して、分子を ひく：${d}−${a}`);}
+  case 'tea':{const [[a],[b],[c]]=fracs;return ok(a+b-c,`分母は そのまま。分子を たして ひく：${a}＋${b}−${c}`);}
+  case 'bath':{
+   const m=/^(\d+)分で/.exec(t[0]);if(!m)return null;const k=fracs[1][0],per=Number(m[1]);
+   return ok(per*(k-1),`1こ分 たまって いるので あと ${k-1}こ分：${per}×${k-1}`);
+  }
+  default:return null;
+ }
+}
 function wordWhy(text,ans){
  for(const [re,fn] of WORD){
   const m=re.exec(text);if(!m)continue;
@@ -167,6 +204,7 @@ function wordWhy(text,ans){
 
 function mathWhy(q){
  const t=q.tokens||[],ans=String(q.answer);
+ if(q.form)return janWhy(q,t,ans);
  const part=/^(\d+)cmの$/.exec(typeof t[0]==='string'?t[0]:'');
  if(part&&t[1]?.frac?.[0]===1){   // 80cmの 1/4 の 長さ：もとの 長さを 等分する わり算
   const L=Number(part[1]),n=t[1].frac[1];

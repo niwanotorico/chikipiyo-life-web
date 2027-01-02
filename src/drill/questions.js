@@ -311,20 +311,85 @@ const PIYOMI_DEC_MATH=[
  {easy:['kgToG'],normal:['kgGtoG','gToKgRest'],hard:['weightAdd','weightSum'],boss:['pencilCase','curryStock']},
  {easy:['tToKg','unitWord'],normal:['kgToT','kmToM','literToML','unitWord'],hard:['gToKgRest','decAddWhole','decSubBorrow'],boss:['curryStock','decAdd2','weightSum']},
 ];
-// 11月の 算数は ふくしゅう：4週ぶんの 型を 1つずつ（同じ型は 1回だけ）
+// 1月教材の算数（ぴよみ：12月までの おさらい・分数・□を使った式）。週ごとに 単元が ふえる
+// 分数の 答えは 分子か 分母の どちらか ひとつの数（□）。form は explain.js が 考え方を 作る ときの 目じるし
+const F=(n,d,after)=>after?{frac:[n,d],after}:{frac:[n,d]},BOX={box:true};   // after は 分数の すぐ後ろの 言葉（行が 分かれないように くっつけて 表示）
+const sign=(a,b)=>a>b?'>':a<b?'<':'=';
+const compareQ=(tokens,answer,why)=>q('choice','分数',tokens,answer,{choices:['>','<','='],why});
+const janQ=(form,label,tokens,answer,extra={})=>q('word',label,tokens,answer,{form,...extra});
+const boxQ=(a,op,b,c,answer)=>q('box','□の式',[a,op,b,'=',c].map(x=>x===BOX?BOX:String(x)),answer,{form:'box'});
+const piyomiJanMakers={
+ // 1週め：たし算・かけ算の 筆算・長さの おさらいと、分数の いみ
+ janAdd3(rng){const a=int(rng,236,767),b=int(rng,245,654);return q('add','たし算',eq(a,'+',b),a+b);},
+ janMul4(rng){const a=int(rng,1102,1498),b=int(rng,3,8);return q('mul','かけ算',eq(a,'×',b),a*b);},
+ janMoney(rng){const have=pick(rng,[500,700,800,900,1000]),price=int(rng,128,have-32);return q('word','ひき算',[`${have}円 持って います。${price}円の なわとびを 買うと、のこりは 何円？`],have-price,{unit:'円'});},
+ janRun(rng){const a=int(rng,5,9)*100,b=int(rng,5,9)*100;return q('word','長さ',[`きのう ${a}m、きょう ${b}m 走りました。合わせて 何m？`],a+b,{unit:'m'});},
+ janToKm(rng){const rest=pick(rng,[50,70,200,300,400,600,700,800]),km=int(rng,1,3);return q('word','長さ',[`${km*1000+rest}mは ${km}km 何m？`],rest,{unit:'m'});},
+ janBai(rng){const a=int(rng,45,98),k=int(rng,3,8);return q('word','かけ算',[`たこを ${a}cmの 高さまで あげました。その ${k}倍の 高さは 何cm？`],a*k,{unit:'cm'});},
+ janFracPart(rng){
+  const d=int(rng,3,9),n=int(rng,1,d-1),u=pick(rng,['m','L']),top=rng()<.7;
+  return janQ('fracPart','分数',[`1${u}を ${d}等分した ${n}こ分は`,top?F(null,d,u):F(n,null,u)],top?n:d);
+ },
+ // 2週め：分数の 大きさ・1より 大きい 分数・分数と 小数
+ janFracCount(rng){const d=int(rng,4,9),n=int(rng,2,d-1);return janQ('fracCount','分数',[F(n,d,'mは'),F(1,d,'mの'),'何こ分？'],n,{unit:'こ分'});},
+ janFracWhole(rng){const d=int(rng,3,10);return janQ('fracCount1','分数',[F(1,d,'mを'),'何こ 集めると 1mに なる？'],d,{unit:'こ'});},
+ janFracOver(rng){const d=int(rng,4,7),n=d+int(rng,1,d-1);return janQ('fracCount','分数',[F(n,d,'mは'),F(1,d,'mの'),'何こ分？'],n,{unit:'こ分'});},
+ janFracCompare(rng){
+  const d=int(rng,4,9),kind=int(rng,0,2);
+  if(kind===0){const a=int(rng,1,d-1);let b;do b=int(rng,1,d-1);while(b===a);return compareQ([F(a,d),BOX,F(b,d)],sign(a,b),`分母が 同じ ときは 分子で くらべる：${a}と ${b} → ${sign(a,b)}`);}
+  const n=kind===1?d:d+int(rng,1,3);
+  return compareQ([F(n,d),BOX,'1'],sign(n,d),`1＝${d}分の${d}。分子を ${n}と ${d}で くらべる → ${sign(n,d)}`);
+ },
+ janFracDec(rng){const k=int(rng,1,9);return q('box','分数',[F(k,10),'=',BOX],tenths(k),{form:'fracToDec',decimal:true});},
+ janDecFrac(rng){const k=int(rng,2,9);return q('box','分数',[tenths(k),'=',F(null,10)],k,{form:'decToFrac'});},
+ janFracDecCompare(rng){
+  const a=int(rng,1,13),b=rng()<.4?a:Math.max(1,a+pick(rng,[-3,-2,-1,1,2,3]));
+  return compareQ([F(a,10),BOX,tenths(b)],sign(a,b),`0.1の いくつ分で くらべよう：10分の${a}は ${a}こ、${tenths(b)}は ${b}こ → ${sign(a,b)}`);
+ },
+ // 3週め：分数の たし算・ひき算
+ fracAdd:piyokichiMakers.fracAdd,
+ fracSub:piyokichiMakers.fracSub,
+ janAddToOne(rng){const d=int(rng,4,10),a=int(rng,1,d-1);return q('fracAdd','分数',[F(a,d),'+',F(d-a,d),'=',F(null,d)],d);},
+ janOneMinus(rng){const d=int(rng,3,10),a=int(rng,1,d-1);return q('fracSub','分数',['1','−',F(a,d),'=',F(null,d)],d-a,{form:'oneMinus'});},
+ janTea(rng){
+  const d=int(rng,7,10),a=int(rng,1,3),b=int(rng,2,d-a),c=int(rng,1,a+b-1);
+  return janQ('tea','分数',[F(a,d,'Lと'),F(b,d,'Lの'),'お茶を 水とうに 入れて、',F(c,d,'L'),'のみました。のこりは',F(null,d,'L')],a+b-c);
+ },
+ // 4週め：□を 使った 式・分数で 考える
+ janBoxAdd(rng){const a=int(rng,11,48),x=int(rng,4,39);return boxQ(a,'+',BOX,a+x,x);},
+ janBoxSub(rng){const a=int(rng,20,90),x=int(rng,4,a-5);return boxQ(a,'−',BOX,a-x,x);},
+ janBoxHead(rng){const b=int(rng,15,75),c=int(rng,6,39);return boxQ(BOX,'−',b,c,b+c);},
+ janBoxMul(rng){const a=int(rng,3,9),b=int(rng,3,9);return rng()<.5?boxQ(BOX,'×',b,a*b,a):boxQ(a,'×',BOX,a*b,b);},
+ janCookie(rng){const a=int(rng,18,40),x=int(rng,4,12);return q('word','□の式',[`クッキーが ${a}まい ありました。何まいか たべたら、のこりが ${a-x}まいに なりました。たべたのは 何まい？`],x,{unit:'まい'});},
+ janDonut(rng){const n=int(rng,3,8),x=int(rng,3,9);return q('word','□の式',[`ドーナツを 同じ 数ずつ ${n}はこに 入れると、ぜんぶで ${n*x}こ でした。1はこは 何こ？`],x,{unit:'こ'});},
+ janRibbon(rng){const used=int(rng,25,75),rest=int(rng,8,30);return q('word','□の式',[`ひもを ${used}cm つかったら、のこりが ${rest}cmに なりました。はじめの 長さは 何cm？`],used+rest,{unit:'cm'});},
+ janBath(rng){
+  const d=int(rng,4,6),k=int(rng,3,d-1),m=int(rng,2,4);
+  return janQ('bath','分数',[`${m}分で おふろ ぜんたいの`,F(1,d,'の'),'お湯が たまりました。ぜんたいの',F(k,d,'まで'),'ためるには、あと 何分？'],m*(k-1),{unit:'分'});
+ },
+};
+// 週ごとの 型（subjects/piyomi-g3-jan.js の weeks と 同じ じゅんばん）
+const PIYOMI_JAN_MATH=[
+ {easy:['janAdd3','janFracPart'],normal:['janMoney','janRun','janFracPart','mul3x1'],hard:['janMul4','janToKm','janBai','circlesRow'],boss:['janMul4','mul3x1Big']},
+ {easy:['janFracWhole','janFracCount'],normal:['janFracCompare','janFracCount','janFracDec','janDecFrac'],hard:['janFracDec','janFracDecCompare','janFracOver'],boss:['janFracDecCompare','janFracOver']},
+ {easy:['fracAdd','fracSub'],normal:['fracAdd','fracSub','janAddToOne','janOneMinus'],hard:['janOneMinus','janAddToOne'],boss:['janTea']},
+ {easy:['janBoxAdd','janBoxMul'],normal:['janBoxAdd','janBoxSub','janBoxMul','janCookie','janDonut'],hard:['janBoxHead','janRibbon','janDonut'],boss:['janBath','janTea']},
+];
+// 11月・12月の 算数は ふくしゅう：4週ぶんの 型を 1つずつ（同じ型は 1回だけ）
+const PIYOMI_DEC_REVIEW=Object.fromEntries(['easy','normal','hard','boss'].map(zone=>[zone,[...new Set(PIYOMI_DEC_MATH.flatMap(w=>w[zone]))]]));
 const PIYOMI_NOV_REVIEW=Object.fromEntries(['easy','normal','hard','boss'].map(zone=>[zone,[...new Set(PIYOMI_NOV_MATH.flatMap(w=>w[zone]))]]));
-// その日の 算数の型（ゾーンごと）：いつもの算数・10月・11月・前の週は 少しずつ、いまの週を 多めに（同じ名前を くり返して 出やすくする）
+// その日の 算数の型（ゾーンごと）：いつもの算数・10月・11月・12月・前の週は 少しずつ、いまの週を 多めに（同じ名前を くり返して 出やすくする）
 function piyomiMixPools(dayKey){
  const now=weekIndex(SUBJECT_BANKS.piyomi.weeks,dayKey),pools={};
  for(const zone of ['easy','normal','hard','boss']){
-  const cur=PIYOMI_DEC_MATH[now][zone],earlier=PIYOMI_DEC_MATH.slice(0,now).flatMap(w=>w[zone]);
-  pools[zone]=[...piyomiPools[zone],...piyomiOctPools[zone],...PIYOMI_NOV_REVIEW[zone],...earlier,...earlier,...cur,...cur,...cur,...cur];
+  const cur=PIYOMI_JAN_MATH[now][zone],earlier=PIYOMI_JAN_MATH.slice(0,now).flatMap(w=>w[zone]);
+  pools[zone]=[...piyomiPools[zone],...piyomiOctPools[zone],...PIYOMI_NOV_REVIEW[zone],...PIYOMI_DEC_REVIEW[zone],...earlier,...earlier,...Array(6).fill(cur).flat()];
  }
  return pools;
 }
 // 4教科シャッフルの算数の枠で使う型。pools(dayKey) → {easy,normal,hard,boss}
 export const MIX_MATH_POOLS={
- piyomi:{makers:{...piyomiMakers,...piyomiOctMakers,...piyomiNovMakers,...piyomiDecMakers},pools:piyomiMixPools},
+ piyomi:{makers:{...piyomiMakers,...piyomiOctMakers,...piyomiNovMakers,...piyomiDecMakers,...piyomiJanMakers},pools:piyomiMixPools},
  piyokichi:{makers:piyokichiMakers,pools:()=>piyokichiPools},
 };
 
@@ -456,7 +521,7 @@ export function questionText(question){
  return question.tokens.map(t=>{
   if(typeof t==='string')return t;
   if(t.box)return '□';
-  const [n,d]=t.frac;return `${d??'□'}ぶんの${n??'□'}`;
+  const [n,d]=t.frac;return `${d??'□'}ぶんの${n??'□'}${t.after??''}`;
  }).join(' ');
 }
 

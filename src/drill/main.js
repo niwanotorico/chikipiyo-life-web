@@ -236,7 +236,9 @@ function renderToken(t){
  const f=document.createElement('span');f.className='dq-frac';
  const [n,d]=t.frac;
  for(const v of [n,d]){const part=document.createElement('span');if(v==null){part.className='dq-box';part.textContent='?';}else part.textContent=v;f.append(part);}
- return f;
+ if(!t.after)return f;
+ const g=document.createElement('span');g.className='dq-glue';const word=document.createElement('span');word.textContent=t.after;g.append(f,word);
+ return g;
 }
 
 function renderInput(){

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {makeQuestionSet,seededRandom,checkAnswer,ZONES,MIX_PLANS,FIXED_ROUNDS,MIX_MATH_POOLS,QUESTIONS_PER_SET,hasSubjectMix} from '../src/drill/questions.js';
 import {SUBJECT_BANKS,weekIndex} from '../src/drill/subjects/index.js';
 import novBank from '../src/drill/subjects/piyomi-g3-nov.js';
+import decBank from '../src/drill/subjects/piyomi-g3-dec.js';
 import octBank from '../src/drill/subjects/piyomi-g3.js';
 
 const days=Array.from({length:29},(_,i)=>`2026-10-${String(i+3).padStart(2,'0')}`);
@@ -24,7 +25,7 @@ function solveMath(q){
  const n=x=>Number(String(x).replace('万',''));
  if(t.length===7){assert.equal(t[5],'=');assert.ok(t[1]==='×'&&t[3]==='×');return String(n(t[0])*n(t[2])*n(t[4]));}   // 3つの数の かけ算
  const [a,op,b]=t;assert.equal(t[3],'=');
- return String({'+':n(a)+n(b),'−':n(a)-n(b),'×':n(a)*n(b),'÷':n(a)/n(b)}[op]);
+ return String(Math.round({'+':n(a)+n(b),'−':n(a)-n(b),'×':n(a)*n(b),'÷':n(a)/n(b)}[op]*1000)/1000);   // 小数の ひき算の 誤差を まるめる
 }
 
 test('ぴよみ だけ 4教科シャッフル。ぴよきちは 5年教材が入るまで算数だけ',()=>{
@@ -95,7 +96,7 @@ test('3択：選択肢3つ・正解が1つ。算数：答えが式と合う',()=
    assert.equal(checkAnswer(q,q.answer).ok,true);
    for(const c of q.choices.filter(c=>c!==q.answer))assert.equal(checkAnswer(q,c).ok,false);
   }else{
-   const a=solveMath(q);
+   const a=q.form||q.kind==='box'||q.tokens.some(x=>x?.frac)?null:solveMath(q);   // 分数・□の式は 下の 1月の テストで
    if(a!==null)assert.equal(q.answer,a,q.text);
    assert.ok(Number(q.answer)>0,q.text);
   }
@@ -103,7 +104,7 @@ test('3択：選択肢3つ・正解が1つ。算数：答えが式と合う',()=
 });
 
 test('10月教材の算数（大きな数・かけ算の筆算）も出る',()=>{
- const texts=days.flatMap(d=>[0,1,2].flatMap(r=>set(d,r))).filter(q=>q.subject==='算数').map(q=>q.text);
+ const texts=days.flatMap(d=>Array.from({length:12},(_,r)=>r).flatMap(r=>set(d,r,seededRandom(r*31+Number(d.slice(-2)))))).filter(q=>q.subject==='算数').map(q=>q.text);
  assert.ok(texts.some(t=>/^1000を \d+こ/.test(t)),'1000を いくつ');
  assert.ok(texts.some(t=>/10倍|10で わった/.test(t)),'10倍・10でわる');
  assert.ok(texts.some(t=>/0000 \+ \d0000/.test(t)),'1万の まとまり');
@@ -156,68 +157,83 @@ test('教材のキャラクター名を 問題に使わない',()=>{
  for(const bank of Object.values(SUBJECT_BANKS))for(const banks of allBanks(bank))for(const rows of Object.values(banks))for(const r of rows)assert.ok(!names.test(r.join('')),r[1]);
 });
 
-// ---------- 12月：週ごとに すすむ（11月・10月は ふくしゅう） ----------
-// 2026-12-03 に 12月教材を 入れた。それまでの 11月の テストは「11月が 今月」の 前提だったので、12月に 書きかえた
+// ---------- 1月：週ごとに すすむ（12月・11月・10月は ふくしゅう） ----------
+// 2027-01-02 に 1月教材を 入れた。「12月が 今月」の 前提だった テストは 1月に 書きかえた
 const decDays=Array.from({length:31},(_,i)=>`2026-12-${String(i+1).padStart(2,'0')}`);
+const janDays=Array.from({length:31},(_,i)=>`2027-01-${String(i+1).padStart(2,'0')}`);
 const weekOfText=(()=>{const m=new Map();SUBJECT_BANKS.piyomi.weeks.forEach((w,k)=>{for(const rows of Object.values(w.banks))for(const r of rows)m.set(r[1],k);});return m;})();
-const novTexts=new Set(novBank.weeks.flatMap(w=>Object.values(w.banks).flat().map(r=>r[1])));
+const oldTexts=new Set([...decBank.weeks,...novBank.weeks].flatMap(w=>Object.values(w.banks).flat().map(r=>r[1])));
+const mathOf=(d,rounds=3)=>Array.from({length:rounds},(_,r)=>r).flatMap(r=>set(d,r,seededRandom(r*13+Number(d.slice(-2))))).filter(q=>q.subject==='算数');
 
-test('週の きりかわり：12/1〜7 は 1週め、8日から 2週め、15日から 3週め、22日から 4週め。11月中は 1週め',()=>{
+test('週の きりかわり：1/1〜7 は 1週め、8日から 2週め、15日から 3週め、22日から 4週め。12月中は 1週め',()=>{
  const w=SUBJECT_BANKS.piyomi.weeks;
- assert.deepEqual(['2026-11-30','2026-12-01','2026-12-07','2026-12-08','2026-12-14','2026-12-15','2026-12-21','2026-12-22','2026-12-31','2027-01-05'].map(d=>weekIndex(w,d)),[0,0,0,1,1,2,2,3,3,3]);
+ assert.deepEqual(['2026-12-31','2027-01-01','2027-01-07','2027-01-08','2027-01-14','2027-01-15','2027-01-21','2027-01-22','2027-01-31','2027-02-05'].map(d=>weekIndex(w,d)),[0,0,0,1,1,2,2,3,3,3]);
 });
 
-test('11月の 問題は ふくしゅうに のこる（ぜんぶ 問題の山に 入っていて、12月にも 出る）',()=>{
+test('12月・11月・10月の 問題は ふくしゅうに のこる（ぜんぶ 問題の山に 入っていて、1月にも 出る）',()=>{
  const review=SUBJECT_BANKS.piyomi.review.banks;
  for(const subject of ['国語','理科','社会']){
   const texts=new Set(review[subject].map(r=>r[1]));
-  for(const w of novBank.weeks)for(const r of w.banks[subject])assert.ok(texts.has(r[1]),`${subject}：${r[1]}`);
+  for(const bank of [decBank,novBank])for(const w of bank.weeks)for(const r of w.banks[subject])assert.ok(texts.has(r[1]),`${subject}：${r[1]}`);
   for(const r of octBank.banks[subject])assert.ok(texts.has(r[1]),`10月 ${subject}：${r[1]}`);
  }
- const seen=decDays.flatMap(d=>[0,1,2].flatMap(r=>set(d,r))).filter(q=>q.choices&&q.subject!=='算数'&&novTexts.has(q.tokens[0]));
- assert.ok(seen.length>20,`12月に 出た 11月の 問題 ${seen.length}`);
- const math=decDays.flatMap(d=>[0,1,2].flatMap(r=>set(d,r))).filter(q=>q.subject==='算数');
- assert.ok(math.some(q=>q.label==='円と球'),'11月の 算数（円と球）も ふくしゅうで 出る');
+ const seen=janDays.flatMap(d=>[0,1,2].flatMap(r=>set(d,r))).filter(q=>q.choices&&q.subject!=='算数'&&oldTexts.has(q.tokens[0]));
+ assert.ok(seen.length>20,`1月に 出た 前の月の 問題 ${seen.length}`);
+ const labels=new Set(janDays.flatMap(d=>mathOf(d)).map(q=>q.label));
+ for(const l of ['円と球','小数','重さ'])assert.ok(labels.has(l),`${l} も ふくしゅうで 出る`);
 });
 
-test('12月の 国語・理科・社会：まだ 来ていない 週の 問題は 出ない。いまの週の 問題が いちばん 多い',()=>{
+test('1月の 国語・理科・社会：まだ 来ていない 週の 問題は 出ない。いまの週の 問題が いちばん 多い',()=>{
  let curTotal=0,allTotal=0;
- for(const d of decDays){
+ for(const d of janDays){
   const now=weekIndex(SUBJECT_BANKS.piyomi.weeks,d),count=[0,0,0,0],old={n:0};
   for(const q of [0,1,2].flatMap(r=>set(d,r)).filter(q=>q.choices&&q.subject!=='算数')){
    const k=weekOfText.get(q.tokens[0]);
-   if(k===undefined){old.n++;continue;}   // 11月・10月の ふくしゅう
+   if(k===undefined){old.n++;continue;}
    assert.ok(k<=now,`${d}：${k+1}週めの 問題が もう 出ている ${q.tokens[0]}`);
    count[k]++;
   }
-  // 1日 21問（国語・理科・社会）。重みは いまの週 6：前の週 3：ふくしゅう 1 なので、ふつうは 12問くらい。日による ばらつきは ある
   assert.ok(count[now]>=6,`${d}：いまの週 ${count[now]}問`);
-  // 重み 6：3 の くじなので、前の週と 同じ数に なる日は ありうる（12/12 は 9：9）。少なくなる日は ない
   assert.ok(count[now]>=Math.max(old.n,...count.filter((_,k)=>k!==now)),`${d}：${count} / ふくしゅう ${old.n}`);
   curTotal+=count[now];allTotal+=old.n+count.reduce((a,b)=>a+b,0);
  }
  assert.ok(curTotal/allTotal>.5,`1か月の 平均：いまの週 ${curTotal}/${allTotal}`);
 });
 
-test('12月の 算数：週ごとの 単元が 出る（小数のしくみ → 小数の 計算 → 重さ → t・たんい）',()=>{
- const texts=d=>[0,1,2].flatMap(r=>set(d,r)).filter(q=>q.subject==='算数');
- const wk=(from,to)=>decDays.slice(from,to).flatMap(texts);
- const decCalc=q=>/^\d+(\.\d)? [+−] \d+(\.\d)? = □$/.test(q.text)&&q.label==='小数';
- assert.ok(!wk(0,7).some(q=>q.label==='重さ'||q.label==='たんい'),'1週めに 重さは 出ない');
- assert.ok(!wk(0,7).some(decCalc),'1週めに 小数の 計算は 出ない');
- assert.ok(wk(0,7).some(q=>/^0\.1を \d+こ 集めた 数は？$/.test(q.text)),'0.1を いくつ 集めた');
- assert.ok(wk(0,7).some(q=>/□に 入るのは？$/.test(q.text)&&q.choices),'不等号');
- assert.ok(wk(7,14).some(decCalc),'2週め：小数の たし算・ひき算');
- assert.ok(!wk(7,14).some(q=>q.label==='重さ'),'2週めに 重さは 出ない');
- assert.ok(wk(14,21).some(q=>q.label==='重さ'&&/kg/.test(q.text)),'3週め：kg と g');
- assert.ok(!wk(14,21).some(q=>/\dt(は|（)/.test(q.text)),'3週めに t は 出ない');
- assert.ok(wk(21,31).some(q=>/\dtは 何kg|kgは 何t/.test(q.text)),'4週め：t');
-}); 
+test('1月の 算数：週ごとの 型（おさらい → 分数の 大きさ → 分数の 計算 → □の式）。まだ 来ていない 週の 型は 出ない',()=>{
+ const wk=(from,to)=>janDays.slice(from,to).flatMap(d=>mathOf(d,6));
+ const forms=list=>new Set(list.map(q=>q.form).filter(Boolean));
+ const w1=wk(0,7),w2=wk(7,14),w3=wk(14,21),w4=wk(21,31);
+ assert.deepEqual([...forms(w1)],['fracPart']);
+ assert.ok(w1.some(q=>/なわとび/.test(q.text))&&w1.some(q=>/走りました/.test(q.text)),'お金と 長さ');
+ assert.ok(!w1.concat(w2).some(q=>q.label==='□の式'),'□の式は 4週めから');
+ for(const f of ['fracCount','fracCount1','fracToDec','decToFrac'])assert.ok(forms(w2).has(f),f);
+ for(const f of ['oneMinus','tea'])assert.ok(forms(w3).has(f),f);
+ for(const f of ['box','bath'])assert.ok(forms(w4).has(f),f);
+ assert.ok(!w2.some(q=>q.form==='tea'||q.form==='oneMinus'),'分数の ひき算は 3週めから');
+});
+
+test('1月の 算数：答えは 式の 数と 合う（分数は 分母が 同じ・こたえは ひとつの数）',()=>{
+ const S=(a,b)=>a>b?'>':a<b?'<':'=';
+ let n=0;
+ for(const d of janDays)for(const q of mathOf(d,20)){
+  const t=q.tokens,f=t.filter(x=>x?.frac).map(x=>x.frac),text=q.text;
+  if(q.choices&&t[1]?.box){n++;const v=x=>x?.frac?x.frac[0]/x.frac[1]:Number(x);assert.equal(q.answer,S(v(t[0]),v(t[2])),text);continue;}
+  if(q.form==='box'){n++;const x=Number(q.answer),[a,op,b,,c]=t.map(v=>v?.box?x:Number(v)||v);assert.equal({'+':a+b,'−':a-b,'×':a*b}[op],c,text);}
+  if(q.kind==='fracAdd'){n++;assert.equal(Number(q.answer),f[0][0]+f[1][0],text);assert.ok(f[0][1]===f[1][1]&&f[1][1]===f[2][1]&&Number(q.answer)<=f[0][1],text);}
+  if(q.form==='oneMinus'){n++;assert.equal(Number(q.answer),f[0][1]-f[0][0],text);}
+  if(q.form==='tea'){n++;assert.equal(Number(q.answer),f[0][0]+f[1][0]-f[2][0],text);assert.ok(Number(q.answer)>0&&f[0][0]+f[1][0]<=f[0][1],text);}
+  if(q.form==='fracToDec'){n++;assert.equal(Math.round(Number(q.answer)*10),f[0][0],text);assert.equal(q.decimal,true);}
+  if(q.form==='bath'){n++;assert.equal(Number(q.answer),parseInt(t[0])*(f[1][0]-1),text);}
+  if(!q.choices)assert.match(q.answer,/^\d+(\.\d)?$/,text);
+ }
+ assert.ok(n>300,`${n}`);
+});
 
 test('12月の 算数：小数の 答えは 式と 合う。不等号は 小数の 大小と 合う。重さの 答えは g・kg・t の ひとつの数',()=>{
  const T=s=>{const [w,f='']=String(s).split('.');assert.ok(f.length<=1,s);return Number(w)*10+Number(f||0);};
  let dec=0,cmp=0,kg=0;
- for(const d of decDays)for(let r=0;r<6;r++)for(const q of set(d,r,seededRandom(r*5+d.length)).filter(q=>q.subject==='算数')){
+ for(const d of decDays)for(let r=0;r<30;r++)for(const q of set(d,r,seededRandom(r*5+Number(d.slice(-2)))).filter(q=>q.subject==='算数')){
   const m=/^(\d+(?:\.\d)?) ([+−]) (\d+(?:\.\d)?) = □$/.exec(q.text);
   if(m&&m[0].includes('.')){dec++;const v=m[2]==='+'?T(m[1])+T(m[3]):T(m[1])-T(m[3]);assert.ok(v>0,q.text);assert.equal(T(q.answer),v,q.text);assert.equal(q.decimal,true);}
   const c=/^(\d+(?:\.\d)?) □ (\d+(?:\.\d)?)　□に 入るのは？$/.exec(q.text);

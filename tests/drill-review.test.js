@@ -82,6 +82,20 @@ test('12月の 算数（11月・10月の ふくしゅうも）：かんがえか
  assert.ok(n>400);assert.ok(unit>0);
 });
 
+test('1月の 算数：かんがえかたが どの問題にも 出て、答えと 合う。まちがった 答えには 出ない',()=>{
+ let n=0;
+ for(let d=1;d<=31;d++)for(let k=0;k<12;k++)for(const q of makeQuestionSet('piyomi',seededRandom(d*11+k),undefined,{dayKey:`2027-01-${String(d).padStart(2,'0')}`,round:k}).filter(q=>q.subject==='算数')){
+  if(q.choices&&q.label==='重さ')continue;   // たんいの 3択は ちきん 未確認なので 出さない（12月ぶん）
+  n++;const w=explain(q);
+  assert.ok(w,`説明なし ${q.kind} ${q.form??''} ${q.text}`);
+  if(!q.choices){
+   assert.ok(w.includes(String(q.answer)),`${q.text} → ${w}`);
+   if(q.form)assert.equal(explain({...q,answer:String(Number(q.answer)+1)}),null,q.text);
+  }
+ }
+ assert.ok(n>800,`${n}`);
+});
+
 test('12月の 説明は まちがった 答えには 出ない',()=>{
  assert.equal(explain({kind:'word',tokens:['3kg 200gは 何g？'],answer:'3020',unit:'g'}),null);
  assert.equal(explain({kind:'word',tokens:['カレー屋さんに じゃがいもが 3kg 200g あります。1kg 800g つかうと、のこりは 何g？'],answer:'2400',unit:'g'}),null);

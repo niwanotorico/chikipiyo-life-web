@@ -123,6 +123,7 @@ body[data-view="play"] .dq-top{display:none}
 .dq-frac>span:first-child{padding:0 .2em .08em;border-bottom:3px solid currentColor}
 .dq-frac>span:last-child{padding-top:.08em}
 .dq-frac .dq-box{font-size:.9em;height:1.1em}
+.dq-glue{display:inline-flex;align-items:center;gap:.12em;white-space:nowrap}
 .dq-readout{display:flex;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:6px 14px;border-radius:18px;background:#fff;border:2px solid var(--line);font-size:32px;font-weight:800;font-variant-numeric:tabular-nums}
 .dq-readout small{font-size:15px;font-weight:700;color:var(--ink-soft);margin-left:4px}
 .dq-caret{width:3px;height:1.05em;border-radius:2px;background:var(--gold);animation:dq-blink 1s steps(1) infinite}

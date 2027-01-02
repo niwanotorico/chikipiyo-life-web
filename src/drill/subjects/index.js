@@ -13,7 +13,8 @@
 //   3) 算数の単元を足すなら questions.js の MIX_MATH_POOLS.piyokichi に書く
 import piyomiG3 from './piyomi-g3.js';          // 10月（ふくしゅう）
 import piyomiG3Nov from './piyomi-g3-nov.js';   // 11月（ふくしゅう）
-import piyomiG3Dec from './piyomi-g3-dec.js';   // 12月（週ごとに すすむ）
+import piyomiG3Dec from './piyomi-g3-dec.js';   // 12月（ふくしゅう）
+import piyomiG3Jan from './piyomi-g3-jan.js';   // 1月（週ごとに すすむ）
 
 // 先月までの 問題の山を 教科ごとに 1つに まとめる（ふくしゅう用）。もとの 配列は かえない
 export function mergeBanks(...list){
@@ -23,8 +24,8 @@ export function mergeBanks(...list){
 }
 
 export const SUBJECT_BANKS={
- // 12月が「いまの週」。11月（4週ぶん）と 10月は ふくしゅうに まとめて 出しつづける
- piyomi:{grade:3,weeks:piyomiG3Dec.weeks,review:{banks:mergeBanks(...piyomiG3Nov.weeks.map(w=>w.banks),piyomiG3.banks)}},
+ // 1月が「いまの週」。12月・11月（4週ぶんずつ）と 10月は ふくしゅうに まとめて 出しつづける
+ piyomi:{grade:3,weeks:piyomiG3Jan.weeks,review:{banks:mergeBanks(...piyomiG3Dec.weeks.map(w=>w.banks),...piyomiG3Nov.weeks.map(w=>w.banks),piyomiG3.banks)}},
 };
 
 // まぜる わりあい：いまの週 6・前の週ぜんぶで 3・先月 1
